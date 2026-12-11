@@ -75,7 +75,7 @@ describe("live saved routes", () => {
     );
     expect(document.querySelector("[data-countdown]").dataset.dayOffset).toBe("1");
     expect(document.querySelector(".saved-route-card").textContent).toContain(
-      "Train BGR-1001",
+      "KRL BGR-1001",
     );
   });
 
@@ -103,7 +103,7 @@ describe("live saved routes", () => {
     await vi.runAllTicks();
     expect(JSON.parse(localStorage.getItem("railnow.savedRoutes"))).toEqual([]);
     expect(document.querySelector("#saved-routes").textContent).toContain(
-      "No saved routes yet",
+      "Belum ada rute tersimpan",
     );
   });
 

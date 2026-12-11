@@ -75,8 +75,17 @@ templ SearchResult(page models.SearchPage) {
 			@components.Route(page.From.Name, page.To.Name)
 			@components.FavoriteButton(page.From.ID, page.To.ID, false)
 		</div>
+		if page.SearchTime != "" {
+			<p class="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-50">Jadwal mulai <time>{ page.SearchTime }</time> WIB</p>
+		}
+		if len(page.Departures) > 0 && len(page.Transfers) > 0 {
+			<a href="#transfer-options" class="mb-3 inline-flex py-2 text-sm font-bold text-blue-600 underline dark:text-slate-50">Lihat opsi transit</a>
+		}
 		if len(page.Departures) == 0 && len(page.Transfers) == 0 {
-			<div class="rounded-3xl bg-white p-6 text-center text-slate-500 shadow-sm"><p class="font-semibold text-slate-700">Belum ada kereta langsung</p><p class="mt-1 text-sm">Coba pilih waktu lain atau rute dengan transit.</p></div>
+			<div class="rounded-3xl bg-white p-6 text-center shadow-sm dark:bg-slate-900">
+				<p class="font-semibold text-slate-900 dark:text-slate-50">Tidak ada jadwal untuk rute dan waktu ini</p>
+				<a href={ templcore.SafeURL(fmt.Sprintf("/search?from=%d&to=%d&time=%s#departure-time-choice", page.From.ID, page.To.ID, page.SearchTime)) } data-edit-search-time class="mt-2 inline-flex py-2 text-sm font-bold text-blue-600 underline dark:text-slate-50">Ubah waktu</a>
+			</div>
 		} else if len(page.Departures) > 0 {
 			@nextCard(page.Departures[0], page.To.Name, page.From.ID, page.To.ID, page.SearchTime)
 			<h2 class="mb-3 mt-7 text-lg font-bold">Keberangkatan berikutnya</h2>
@@ -97,7 +106,7 @@ templ SearchResult(page models.SearchPage) {
 			}
 		}
 		if len(page.Transfers) > 0 {
-			<h2 class="mb-3 mt-7 text-lg font-bold">Opsi transit</h2>
+			<h2 id="transfer-options" tabindex="-1" class="mb-3 mt-7 text-lg font-bold">Opsi transit</h2>
 			for _, trip := range page.Transfers {
 				<article class="mb-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"><div class="flex items-center justify-between"><strong>{ trip.First.Departure } → { trip.Second.Arrival }</strong><span class="text-sm font-semibold text-slate-500">{ fmt.Sprintf("%d menit", trip.TotalMinutes) }</span></div><div class="mt-4 space-y-3 border-l-2 border-blue-200 pl-4 text-sm"><div><span class="font-bold">{ trip.First.Departure }</span><p class="text-slate-500">Naik KRL tujuan { trainDestination(trip.First.Route) }</p></div><div><span class="font-bold">{ trip.Transfer.Name }</span><p class="text-amber-700">Turun dan pindah · tunggu { fmt.Sprintf("%d menit", trip.WaitMinutes) }</p></div><div><span class="font-bold">{ trip.Second.Departure }</span><p class="text-slate-500">Naik KRL tujuan { trainDestination(trip.Second.Route) }</p></div></div></article>
 			}
@@ -112,7 +121,16 @@ templ SearchPage(page models.SearchPage) {
 templ nextCard(d models.Departure, destination string, from, to int64, searchTime string) {
 	<a href={ templcore.SafeURL(trainDetailURL(d.TrainID, from, to, searchTime)) } class="next-train-card train-detail-link block rounded-3xl bg-blue-600 p-5 text-white shadow-xl shadow-blue-600/25 transition active:scale-[.99]">
 		<div class="flex items-start justify-between"><p class="text-xs font-bold tracking-widest text-blue-100">KERETA BERIKUTNYA</p><span class="rounded-full bg-white/15 px-2 py-1 text-xs">{ dayLabel(d.DayOffset) }</span></div>
-		<div class="next-train-primary mt-5"><div class="next-train-departure"><time class="departure-time text-5xl font-black tracking-tight" data-clock-time>{ d.Departure }</time></div><div class="next-train-countdown text-right"><p class="text-sm text-blue-100">Berangkat dalam</p><strong class="countdown-time text-2xl" data-countdown={ d.Departure } data-day-offset={ fmt.Sprintf("%d", d.DayOffset) }>--:--</strong></div><div class="next-train-destination"><p class="text-xs font-bold uppercase tracking-widest text-blue-100">Tujuan kereta</p><h2 class="mt-1 text-2xl font-black">{ trainDestination(d.Route) }</h2></div></div>
+		<div class="next-train-primary mt-5">
+			<div class="next-train-departure"><time class="departure-time text-5xl font-black tracking-tight" data-clock-time>{ d.Departure }</time></div>
+			if searchTime == "" {
+				<div class="next-train-countdown text-right">
+					<p class="text-sm text-blue-100">Jadwal berangkat dalam</p>
+					<strong class="countdown-time text-2xl" data-countdown={ d.Departure } data-day-offset={ fmt.Sprintf("%d", d.DayOffset) }>--:--</strong>
+				</div>
+			}
+			<div class="next-train-destination"><p class="text-xs font-bold uppercase tracking-widest text-blue-100">Tujuan kereta</p><h2 class="mt-1 text-2xl font-black">{ trainDestination(d.Route) }</h2></div>
+		</div>
 		<div class="next-train-footer mt-5 flex items-center justify-between border-t border-white/20 pt-4"><span class="train-route-pill rounded-full bg-white/15 px-2 py-1 text-xs font-bold">Tiba { destination } · { d.Arrival }</span><span class="train-meta text-sm font-bold">KRL { d.Number } · { fmt.Sprintf("%d menit", d.Duration) } ›</span></div>
 		if d.DayOffset > 0 {
 			<p class="mt-2 text-xs text-blue-100">Layanan berikutnya tersedia { dayLabel(d.DayOffset) }.</p>

@@ -184,7 +184,7 @@ func SearchForm(stations []models.Station, fromID, toID int64, searchTime string
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</div></div><fieldset class=\"time-choice mt-4 border-t border-dashed border-slate-200 pt-4\"><legend class=\"text-xs font-bold uppercase tracking-widest text-slate-400\">Waktu berangkat</legend><div class=\"time-mode-grid mt-2 grid grid-cols-2 gap-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</div></div><fieldset id=\"departure-time-choice\" class=\"time-choice mt-4 border-t border-dashed border-slate-200 pt-4\"><legend class=\"text-xs font-bold uppercase tracking-widest text-slate-400\">Waktu berangkat</legend><div class=\"time-mode-grid mt-2 grid grid-cols-2 gap-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

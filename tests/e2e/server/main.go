@@ -35,6 +35,15 @@ func main() {
 	if _, err := db.Exec(string(seed)); err != nil {
 		log.Fatal(err)
 	}
+	// This early direct train leaves a later connection via Manggarai to compare.
+	if _, err := db.Exec(`
+		INSERT INTO trains (id, train_number, route_name)
+		VALUES (6, 'BKS-2003', 'Bekasi — Jakarta Kota');
+		INSERT INTO schedules (train_id, station_id, arrival, departure, sequence)
+		VALUES (6, 9, '07:00', '07:00', 1), (6, 7, '07:50', '07:50', 2);
+	`); err != nil {
+		log.Fatal(err)
+	}
 	metadata := map[string]string{
 		"snapshot_date":  time.Now().Format("02 Jan 2006"),
 		"effective_date": "Playwright fixture",

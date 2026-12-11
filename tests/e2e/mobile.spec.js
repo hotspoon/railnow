@@ -23,6 +23,8 @@ test("custom time, update status, and mobile layout stay precise", async ({
   await expect(page.locator(".next-train-card .departure-time")).toHaveText(
     "07:32",
   );
+  await expect(page.getByText("Jadwal mulai 07:30 WIB")).toBeVisible();
+  await expect(page.locator(".next-train-card [data-countdown]")).toHaveCount(0);
   await expect(page.locator(".next-train-card")).toHaveAttribute(
     "href",
     "/train/1?from=5&to=7&time=07%3A30",
@@ -34,18 +36,44 @@ test("custom time, update status, and mobile layout stay precise", async ({
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test("current-time search labels the countdown as scheduled", async ({ page }) => {
+  await page.goto("/search?from=5&to=7");
+  const card = page.locator(".next-train-card");
+  await expect(card.getByText("Jadwal berangkat dalam")).toBeVisible();
+  await expect(card.locator("[data-countdown]")).toBeVisible();
+});
+
+test("empty search opens the custom departure time editor", async ({ page }) => {
+  await page.goto("/search?from=7&to=5");
+  await expect(page.getByText("Tidak ada jadwal untuk rute dan waktu ini")).toBeVisible();
+  await expect(page.locator("#search-time")).toBeHidden();
+
+  await page.getByRole("link", { name: "Ubah waktu" }).click();
+  await expect(page.locator("#search-time")).toBeFocused();
+  await expect(page.locator("#search-time")).toBeEnabled();
+});
+
+test("transit shortcut jumps past the direct departures", async ({ page }) => {
+  await page.goto("/search?from=9&to=7&time=07%3A30");
+  await expect(page.locator(".next-train-card")).toBeVisible();
+
+  await page.getByRole("link", { name: "Lihat opsi transit" }).click();
+  await expect(page).toHaveURL(/#transfer-options$/);
+  await expect(page.getByRole("heading", { name: "Opsi transit" })).toBeInViewport();
+});
+
 test("saved route shows its next schedule and can be removed", async ({
   page,
 }) => {
   await page.goto("/search?from=5&to=7&time=07%3A30");
   await page.locator(".save-route").click();
-  await expect(page.locator(".save-route")).toHaveText("★ Saved");
+  await expect(page.locator(".save-route")).toHaveText("★ Tersimpan");
 
   await page.goto("/saved");
   const card = page.locator(".saved-route-card");
   await expect(card).toContainText("Bogor → Juanda");
   await expect(card.locator(".saved-departure")).toHaveText(/^\d{2}:\d{2}$/);
-  await expect(card).toContainText(/Train BGR-/);
+  await expect(card).toContainText(/KRL BGR-/);
 
   await page.reload();
   await expect(page.locator(".saved-route-card")).toContainText(
@@ -53,7 +81,7 @@ test("saved route shows its next schedule and can be removed", async ({
   );
   await page.locator("[data-remove-saved]").click();
   await expect(page.locator("#saved-routes")).toContainText(
-    "No saved routes yet",
+    "Belum ada rute tersimpan",
   );
 });
 

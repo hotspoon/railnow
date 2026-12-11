@@ -91,7 +91,7 @@ function tick() {
       Math.ceil((Number(el.dataset.targetEpoch) - Date.now()) / 1000),
     );
     if (diff <= 0) {
-      el.textContent = "Sekarang";
+      el.textContent = "Jadwal lewat";
       const card = el.closest(".saved-route-card");
       if (card && card.dataset.expired !== "true") {
         card.dataset.expired = "true";
@@ -372,6 +372,12 @@ function initTimePicker() {
   buttons.forEach((button) =>
     button.addEventListener("click", () => setMode(button.dataset.timeMode)),
   );
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-edit-search-time]")) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setMode("custom");
+  });
 }
 
 function element(tag, className, text) {
@@ -484,7 +490,7 @@ function savedCard(route, fallback) {
       ),
     );
     const countdown = element("div", "text-right");
-    countdown.appendChild(element("p", "text-xs text-slate-500", "Berangkat dalam"));
+    countdown.appendChild(element("p", "text-xs text-slate-500", "Jadwal berangkat dalam"));
     const countdownValue = element("strong", "countdown-time block text-xl text-blue-600", "—");
     countdownValue.dataset.countdown = route.next.departure;
     countdownValue.dataset.dayOffset = String(route.next.day_offset || 0);

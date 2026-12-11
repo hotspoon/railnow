@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id" class="bg-slate-50" data-preact>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#294b9b" />
+    <meta name="description" content="Cari jadwal KRL berikutnya dengan cepat" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <script>
+      try {
+        const storedTheme = localStorage.getItem("jadwalkrl.theme");
+        const theme = storedTheme === "princess" ? "snowwhite" : storedTheme;
+        if (["winter", "dark", "snowwhite"].includes(theme)) {
+          document.documentElement.dataset.theme = theme;
+          if (theme === "dark") document.documentElement.classList.add("dark");
+        }
+      } catch (_) {}
+    </script>
+    <link rel="stylesheet" href="/css/output.css?v=20260730-13" />
+    <link rel="stylesheet" href="/css/station-select.css?v=20260730-13" />
+    <title>Kereta berikutnya · JadwalKRL</title>
+    <script type="module" crossorigin src="/assets/index-CtbvlHCJ.js"></script>
+  </head>
+  <body class="winter-storybook min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
+  </body>
+</html>
