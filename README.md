@@ -50,6 +50,14 @@ Some API routes terminate beyond the station-picker catalog. JadwalKRL records t
 
 This is a **KAI Commuter API schedule snapshot**, not real-time train tracking, position, or delay information. The old published-CSV scraper remains available through `go run ./cmd/scraper` and `go run ./cmd/importer` for historical/manual imports.
 
+If the KAI Commuter API is unavailable, use the reconstructed route snapshot fallback:
+
+```sh
+task refresh:mirror
+```
+
+The snapshot is published by [Sobat KRL master data](https://github.com/kangfarih/sobat-krl-master-data) and contains ordered station stops for each journey. The importer replaces the timetable in one transaction and keeps existing station IDs, favorites, and search history. This community mirror can lag behind operational changes.
+
 Install the Task runner once if it is not available:
 
 ```sh

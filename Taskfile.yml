@@ -78,6 +78,13 @@ tasks:
     cmds:
       - task: refresh:schedules
 
+  refresh:mirror:
+    desc: Download the public reconstructed KRL route snapshot and refresh SQLite or Turso
+    cmds:
+      - mkdir -p .cache/krl
+      - curl -fsSL https://raw.githubusercontent.com/kangfarih/sobat-krl-master-data/main/data/krl/routes.json -o .cache/krl/routes.json
+      - go run ./cmd/importer --input-json .cache/krl/routes.json --database "${TURSO_DATABASE_URL:-data/railnow.db}" --replace
+
   migrate-up:
     desc: Apply SQLite migrations manually
     cmds:
