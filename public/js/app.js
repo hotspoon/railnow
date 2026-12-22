@@ -196,6 +196,10 @@ async function updateDestinationOptions(from) {
   const timeoutID = controller
     ? window.setTimeout(() => controller.abort(), 8000)
     : null;
+  allowedDestinations = null;
+  document.querySelectorAll("#to-options [data-station-id]").forEach((option) => {
+    option.hidden = false;
+  });
   if (trigger) {
     trigger.disabled = true;
     trigger.textContent = "Memuat tujuan…";
@@ -339,6 +343,12 @@ function initStations() {
       toTrigger.textContent,
       fromTrigger.textContent,
     ];
+    [from, to].forEach((input) => {
+      const target = input.id;
+      document.querySelectorAll(`#${target}-options [data-station-id]`).forEach((option) => {
+        option.setAttribute("aria-selected", String(option.dataset.stationId === input.value));
+      });
+    });
     [fromTrigger, toTrigger, swap].forEach((element) =>
       element.classList.add("is-swapping"),
     );
@@ -592,6 +602,16 @@ async function refreshSavedSchedules(force) {
 }
 
 function initSaved() {
+  const syncSaveButtons = () => {
+    const saved = read(SAVED_KEY);
+    document.querySelectorAll(".save-route").forEach((button) => {
+      const exists = saved.some(
+        (item) => item.from === button.dataset.from && item.to === button.dataset.to,
+      );
+      button.setAttribute("aria-pressed", String(exists));
+      button.textContent = exists ? "★ Tersimpan" : "☆ Simpan rute";
+    });
+  };
   document.addEventListener("click", (event) => {
     const remove = event.target.closest("[data-remove-saved]");
     if (remove) {
@@ -635,6 +655,8 @@ function initSaved() {
     button.textContent = exists ? "☆ Simpan rute" : "★ Tersimpan";
     button.setAttribute("aria-pressed", String(!exists));
   });
+  syncSaveButtons();
+  document.body.addEventListener("htmx:afterSwap", syncSaveButtons);
   const container = document.querySelector("#saved-routes");
   if (container) {
     refreshSavedSchedules(true);
