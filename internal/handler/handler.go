@@ -1,8 +1,10 @@
 package handler
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/hotspoon/railnow/internal/models"
@@ -86,6 +88,37 @@ func (h *Handler) Search(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	render(w, r, pages.SearchHome(stations, from, to, p))
+}
+
+func (h *Handler) SearchJSON(w http.ResponseWriter, r *http.Request) {
+	from, to, err := ids(r)
+	if err != nil {
+		http.Error(w, "Choose two different stations", http.StatusBadRequest)
+		return
+	}
+	page, err := h.service.Search(r.Context(), from, to, r.URL.Query().Get("time"))
+	if err != nil {
+		if errors.Is(err, service.ErrInvalidSearchTime) {
+			http.Error(w, "Use a valid time in HH:MM format", http.StatusBadRequest)
+			return
+		}
+		http.Error(w, "Could not find schedule", http.StatusInternalServerError)
+		return
+	}
+	payload, err := json.Marshal(transport.NewSearchResponse(page))
+	if err != nil {
+		http.Error(w, "Could not encode schedule", http.StatusInternalServerError)
+		return
+	}
+	etag := `"` + fmt.Sprintf("%x", sha256.Sum256(payload)) + `"`
+	if r.Header.Get("If-None-Match") == etag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "private, max-age=15")
+	w.Header().Set("ETag", etag)
+	_, _ = w.Write(payload)
 }
 func (h *Handler) Schedule(w http.ResponseWriter, r *http.Request) {
 	from, to, e := ids(r)

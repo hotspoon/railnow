@@ -30,6 +30,31 @@ type SavedRouteSchedulesResponse struct {
 	Routes    []models.SavedRouteSchedule `json:"routes"`
 }
 
+type Station struct {
+	ID   int64  `json:"id"`
+	Code string `json:"code"`
+	Name string `json:"name"`
+	Line string `json:"line"`
+}
+
+type Transfer struct {
+	First        models.Departure `json:"first"`
+	Second       models.Departure `json:"second"`
+	Transfer     Station          `json:"transfer"`
+	WaitMinutes  int              `json:"wait_minutes"`
+	TotalMinutes int              `json:"total_minutes"`
+}
+
+type SearchResponse struct {
+	Version    string             `json:"version"`
+	Snapshot   ScheduleSnapshot   `json:"snapshot"`
+	From       Station            `json:"from"`
+	To         Station            `json:"to"`
+	Departures []models.Departure `json:"departures"`
+	Transfers  []Transfer         `json:"transfers"`
+	SearchTime string             `json:"search_time,omitempty"`
+}
+
 func NewScheduleSnapshot(info models.ScheduleInfo) ScheduleSnapshot {
 	return ScheduleSnapshot{
 		SnapshotDate:  info.SnapshotDate,
@@ -51,5 +76,27 @@ func NewSavedRouteSchedulesResponse(info models.ScheduleInfo, routes []models.Sa
 		DataState: info.Status,
 		Snapshot:  NewScheduleSnapshot(info),
 		Routes:    routes,
+	}
+}
+
+func NewSearchResponse(page models.SearchPage) SearchResponse {
+	transfers := make([]Transfer, 0, len(page.Transfers))
+	for _, item := range page.Transfers {
+		transfers = append(transfers, Transfer{
+			First:        item.First,
+			Second:       item.Second,
+			Transfer:     Station{ID: item.Transfer.ID, Code: item.Transfer.Code, Name: item.Transfer.Name, Line: item.Transfer.Line},
+			WaitMinutes:  item.WaitMinutes,
+			TotalMinutes: item.TotalMinutes,
+		})
+	}
+	return SearchResponse{
+		Version:    APIVersion,
+		Snapshot:   NewScheduleSnapshot(page.ScheduleInfo),
+		From:       Station{ID: page.From.ID, Code: page.From.Code, Name: page.From.Name, Line: page.From.Line},
+		To:         Station{ID: page.To.ID, Code: page.To.Code, Name: page.To.Name, Line: page.To.Line},
+		Departures: page.Departures,
+		Transfers:  transfers,
+		SearchTime: page.SearchTime,
 	}
 }

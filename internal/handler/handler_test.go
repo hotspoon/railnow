@@ -56,6 +56,41 @@ func TestSavedRouteSchedulesExposesVersionedSnapshotContract(t *testing.T) {
 	}
 }
 
+func TestSearchJSONUsesVersionedContractAndETag(t *testing.T) {
+	handler := savedHandler(t)
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/search?from=1&to=2", nil)
+	response := httptest.NewRecorder()
+
+	handler.SearchJSON(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", response.Code, response.Body.String())
+	}
+	if response.Header().Get("ETag") == "" || response.Header().Get("Cache-Control") != "private, max-age=15" {
+		t.Fatalf("headers = %#v", response.Header())
+	}
+	var payload struct {
+		Version string `json:"version"`
+		From    struct {
+			Code string `json:"code"`
+		} `json:"from"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Version != "v1" || payload.From.Code != "AAA" {
+		t.Fatalf("payload = %#v", payload)
+	}
+
+	notModified := httptest.NewRequest(http.MethodGet, "/api/v1/search?from=1&to=2", nil)
+	notModified.Header.Set("If-None-Match", response.Header().Get("ETag"))
+	notModifiedResponse := httptest.NewRecorder()
+	handler.SearchJSON(notModifiedResponse, notModified)
+	if notModifiedResponse.Code != http.StatusNotModified {
+		t.Fatalf("conditional status = %d, want 304", notModifiedResponse.Code)
+	}
+}
+
 func TestSavedRouteSchedulesReturnsPartialResultsWithoutCaching(t *testing.T) {
 	handler := savedHandler(t)
 	body := []byte(`{"routes":[{"from":1,"to":2},{"from":1,"to":3},{"from":1,"to":1}]}`)

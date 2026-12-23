@@ -25,6 +25,7 @@ func NewHandler(db *sql.DB) *chi.Mux {
 	r.Use(middleware.Timeout(10 * time.Second))
 	r.Get("/", h.Home)
 	r.Get("/search", h.Search)
+	r.Get("/api/v1/search", h.SearchJSON)
 	r.Get("/schedule", h.Schedule)
 	r.Get("/stations/destinations", h.Destinations)
 	r.Get("/stations/destination-options", h.DestinationOptions)
