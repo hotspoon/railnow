@@ -105,3 +105,52 @@ test("invalid custom time returns a clear client error", async ({ request }) => 
   expect(response.status()).toBe(400);
   expect(await response.text()).toContain("HH:MM");
 });
+
+test("search response and page render stay within the mobile budget", async ({
+  page,
+  request,
+}) => {
+  const endpointStart = Date.now();
+  const response = await request.get("/search?from=5&to=7");
+  const endpointMs = Date.now() - endpointStart;
+  expect(response.ok()).toBeTruthy();
+  expect(endpointMs).toBeLessThan(3000);
+
+  const renderStart = Date.now();
+  await page.goto("/search?from=5&to=7");
+  const renderMs = Date.now() - renderStart;
+  expect(renderMs).toBeLessThan(3000);
+  console.log(`search endpoint ${endpointMs}ms, page render ${renderMs}ms`);
+});
+
+test("dark status text keeps readable contrast and pages do not overflow", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("jadwalkrl.theme", "dark");
+  });
+  for (const path of ["/", "/search?from=5&to=7", "/saved"]) {
+    await page.goto(path);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+  }
+
+  await page.goto("/");
+  const contrast = await page.locator(".schedule-status summary > span").first().evaluate((node) => {
+    const parse = (value) => value.match(/\d+(?:\.\d+)?/g).map(Number);
+    const rgb = parse(getComputedStyle(node).color);
+    const bg = parse(getComputedStyle(node.closest("details")).backgroundColor);
+    const luminance = (values) => {
+      const channels = values.map((channel) => channel / 255).map((channel) =>
+        channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+      );
+      return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+    };
+    const light = Math.max(luminance(rgb), luminance(bg));
+    const dark = Math.min(luminance(rgb), luminance(bg));
+    return (light + 0.05) / (dark + 0.05);
+  });
+  expect(contrast).toBeGreaterThan(3);
+});
