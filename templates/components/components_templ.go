@@ -264,7 +264,7 @@ func SearchForm(stations []models.Station, fromID, toID int64, searchTime string
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "><label for=\"search-time\" class=\"sr-only\">Jam keberangkatan</label> <input id=\"search-time\" name=\"time\" type=\"time\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "><label for=\"search-time\" class=\"time-input-label mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200\">Jam keberangkatan</label> <input id=\"search-time\" name=\"time\" type=\"time\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

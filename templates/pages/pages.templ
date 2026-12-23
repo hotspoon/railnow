@@ -48,7 +48,7 @@ templ scheduleNotice(info models.ScheduleInfo, classes string) {
 			} else {
 				<span class="text-slate-500">○ Status pembaruan belum tersedia</span>
 			}
-			<span class="status-chevron text-slate-400">⌄</span>
+			<span class="status-chevron text-slate-400" aria-hidden="true"></span>
 		</summary>
 		<div class="schedule-status-details mt-2 border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-500">
 			if info.Stale && info.UpdatedLabel != "" {

@@ -208,7 +208,7 @@ func scheduleNotice(info models.ScheduleInfo, classes string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<span class=\"status-chevron text-slate-400\">⌄</span></summary><div class=\"schedule-status-details mt-2 border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-500\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<span class=\"status-chevron text-slate-400\" aria-hidden=\"true\"></span></summary><div class=\"schedule-status-details mt-2 border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-500\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

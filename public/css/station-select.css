@@ -23,7 +23,27 @@
   color: #294b9b;
   box-shadow: inset 0 0 0 1px #294b9b;
 }
-.time-input { min-height: 3rem; font-size: 1rem !important; color: #17213e; }
+.time-input {
+  min-height: 3.25rem;
+  border-color: #b9cde8 !important;
+  font-size: 1.1rem !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .03em;
+  color: #17213e;
+  color-scheme: light;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.time-input:focus-visible {
+  border-color: #3867b2 !important;
+  box-shadow: 0 0 0 3px rgba(56,103,178,.18);
+  outline: 0;
+}
+.time-input::-webkit-calendar-picker-indicator {
+  width: 1.25rem;
+  height: 1.25rem;
+  cursor: pointer;
+  opacity: .7;
+}
 #swap-route { min-height: 2.75rem; cursor: pointer; touch-action: manipulation; transition: color .15s ease, transform .2s ease; }
 #swap-route:not(:disabled):hover { color: #1d4ed8; }
 .station-trigger.is-swapping { animation: station-swap .28s ease; }
@@ -166,7 +186,16 @@ html {
 .schedule-status { overflow: hidden; }
 .schedule-status > summary { list-style: none; touch-action: manipulation; }
 .schedule-status > summary::-webkit-details-marker { display: none; }
-.schedule-status .status-chevron { transition: transform .2s ease; }
+.schedule-status > summary:focus-visible { border-radius: .5rem; outline: 3px solid rgba(56,103,178,.2); outline-offset: 2px; }
+.schedule-status .status-chevron {
+  width: .6rem;
+  height: .6rem;
+  flex: 0 0 .6rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-.15rem) rotate(45deg);
+  transition: transform .2s ease;
+}
 .schedule-status[open] .status-chevron { transform: rotate(180deg); }
 .schedule-status-details p + p { margin-top: .2rem; }
 #recent-routes > div {
@@ -321,6 +350,7 @@ html[data-theme="dark"] .winter-storybook .border-slate-200 { border-color: #2b4
 html[data-theme="dark"] .winter-storybook .station-trigger,
 html[data-theme="dark"] .winter-storybook .station-query { color: #edf4ff; }
 html[data-theme="dark"] .winter-storybook .station-query { border-color: #365170; background: #162943; }
+html[data-theme="dark"] .winter-storybook .time-input { border-color: #365170 !important; background: #162943 !important; color: #edf4ff; color-scheme: dark; }
 html[data-theme="dark"] .winter-storybook .time-mode-button { border-color: #365170; background: #13243a; color: #aebed1; }
 html[data-theme="dark"] .winter-storybook .time-mode-button.is-active { border-color: #72a8ff; background: #1a3965; color: #d8e8ff; box-shadow: inset 0 0 0 1px #72a8ff; }
 html[data-theme="dark"] .winter-storybook .save-route { border-color: #6f9ed8; background: #162943; color: #cfe1ff; box-shadow: 0 3px 0 #274a7a; }
@@ -389,6 +419,7 @@ html[data-theme="snowwhite"] .winter-storybook .bottom-nav { border-color: #b9d1
 html[data-theme="snowwhite"] .winter-storybook .station-trigger,
 html[data-theme="snowwhite"] .winter-storybook .station-query { color: #182a4b; }
 html[data-theme="snowwhite"] .winter-storybook .station-query { border-color: #c8daf1; background: #f7fbff; }
+html[data-theme="snowwhite"] .winter-storybook .time-input { border-color: #ddc681 !important; background: #fffefa !important; }
 html[data-theme="snowwhite"] .winter-storybook .time-mode-button.is-active { border-color: #b4232b; background: #fff1ef; color: #a52b35; box-shadow: inset 0 0 0 1px #b4232b; }
 html[data-theme="snowwhite"] .winter-storybook .upcoming-more > summary { border-color: #b9d1f2; color: #aa1f2b; }
 html[data-theme="snowwhite"] .theme-menu { border-color: #b9d1f2; background: rgba(255,253,244,.98); }
