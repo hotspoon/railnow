@@ -59,7 +59,23 @@ func (r *Repository) Destinations(ctx context.Context, from int64) ([]models.Sta
 	return out, rows.Err()
 }
 func (r *Repository) Departures(ctx context.Context, from, to int64, fromTime string) ([]models.Departure, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT t.id,t.train_number,t.route_name,o.departure,d.arrival FROM schedules o JOIN schedules d ON d.train_id=o.train_id JOIN trains t ON t.id=o.train_id WHERE o.station_id=? AND d.station_id=? AND o.sequence<d.sequence AND (? = '' OR o.departure >= ?) ORDER BY o.departure`, from, to, fromTime, fromTime)
+	query := `SELECT t.id,t.train_number,t.route_name,o.departure,d.arrival
+		FROM schedules o
+		JOIN schedules d ON d.train_id=o.train_id
+		JOIN trains t ON t.id=o.train_id
+		WHERE o.station_id=? AND d.station_id=? AND o.sequence<d.sequence
+		ORDER BY o.departure`
+	args := []any{from, to}
+	if fromTime != "" {
+		query = `SELECT t.id,t.train_number,t.route_name,o.departure,d.arrival
+			FROM schedules o
+			JOIN schedules d ON d.train_id=o.train_id
+			JOIN trains t ON t.id=o.train_id
+			WHERE o.station_id=? AND d.station_id=? AND o.sequence<d.sequence AND o.departure>=?
+			ORDER BY o.departure`
+		args = append(args, fromTime)
+	}
+	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
