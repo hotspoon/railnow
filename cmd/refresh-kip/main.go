@@ -60,7 +60,9 @@ type train struct {
 
 func main() {
 	out := flag.String("out", ".cache/kip", "raw KIP snapshot directory")
+	rawDirFlag := flag.String("raw-dir", "", "reuse a previously fetched raw snapshot directory")
 	delay := flag.Duration("delay", 200*time.Millisecond, "delay between station requests")
+	batchSize := flag.Int("batch-size", 500, "records per Turso staging transaction")
 	dryRun := flag.Bool("dry-run", false, "fetch and validate without writing Turso")
 	flag.Parse()
 
@@ -98,7 +100,10 @@ func main() {
 	log.Printf("[2/6] Selected %d active Jabodetabek/Merak stations from %d catalog entries", len(filtered), len(stations))
 
 	stamp := time.Now().UTC()
-	rawDir := filepath.Join(*out, stamp.Format("20060102T150405Z"))
+	rawDir := *rawDirFlag
+	if rawDir == "" {
+		rawDir = filepath.Join(*out, stamp.Format("20060102T150405Z"))
+	}
 	if err := os.MkdirAll(rawDir, 0o755); err != nil {
 		log.Fatal(err)
 	}
@@ -117,12 +122,36 @@ func main() {
 		log.Fatal(err)
 	}
 	log.Printf("[5/6] Snapshot validation passed")
+	runID := filepath.Base(rawDir)
+	localPath := filepath.Join(rawDir, "staging.sqlite")
+	localDB, err := database.OpenSQLite(localPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := writeLocalSnapshot(ctx, localDB, runID, filtered, trains); err != nil {
+		localDB.Close()
+		log.Fatalf("write local staging snapshot: %v", err)
+	}
+	if err := localDB.Close(); err != nil {
+		log.Fatal(err)
+	}
 	if *dryRun {
 		log.Printf("[6/6] Dry run complete; Turso was not changed")
 		return
 	}
-	if err := replaceTimetable(ctx, db, filtered, trains, stamp); err != nil {
-		log.Fatalf("replace Turso timetable: %v", err)
+	if *batchSize < 1 {
+		log.Fatal("batch-size must be positive")
+	}
+	localDB, err = database.OpenSQLite(localPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer localDB.Close()
+	if err := uploadSnapshot(ctx, db, localDB, runID, *batchSize); err != nil {
+		log.Fatalf("upload Turso staging: %v", err)
+	}
+	if err := finalizeSnapshot(ctx, db, runID, stamp); err != nil {
+		log.Fatalf("finalize Turso timetable: %v", err)
 	}
 	log.Printf("[6/6] Turso timetable replaced atomically")
 }
@@ -274,63 +303,259 @@ func stopCount(trains []train) int {
 	return count
 }
 
-func replaceTimetable(ctx context.Context, db *sql.DB, stations []kipStation, trains []train, fetchedAt time.Time) error {
+func writeLocalSnapshot(ctx context.Context, db *sql.DB, runID string, stations []kipStation, trains []train) error {
+	if _, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS snapshot_stations (run_id TEXT NOT NULL, source_key TEXT NOT NULL, code TEXT NOT NULL, name TEXT NOT NULL, line TEXT NOT NULL, PRIMARY KEY(run_id, source_key))`); err != nil {
+		return err
+	}
+	if _, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS snapshot_trains (run_id TEXT NOT NULL, source_key TEXT NOT NULL, train_number TEXT NOT NULL, route_name TEXT NOT NULL, PRIMARY KEY(run_id, source_key))`); err != nil {
+		return err
+	}
+	if _, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS snapshot_schedules (run_id TEXT NOT NULL, source_key TEXT NOT NULL, train_key TEXT NOT NULL, station_code TEXT NOT NULL, arrival TEXT NOT NULL, departure TEXT NOT NULL, sequence INTEGER NOT NULL, PRIMARY KEY(run_id, source_key))`); err != nil {
+		return err
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	log.Printf("Writing %d stations and %d journeys in one transaction", len(stations), len(trains))
+	for _, table := range []string{"snapshot_schedules", "snapshot_trains", "snapshot_stations"} {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE run_id = ?", runID); err != nil {
+			return err
+		}
+	}
 	for _, station := range stations {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO stations(code,name,line) VALUES(?,?,?) ON CONFLICT(code) DO UPDATE SET name=excluded.name,line=excluded.line`, station.ID, station.Name, "KAI Commuter"); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO snapshot_stations(run_id,source_key,code,name,line) VALUES(?,?,?,?,?)`, runID, station.ID, station.ID, station.Name, "KAI Commuter"); err != nil {
 			return err
 		}
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM schedules"); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM trains"); err != nil {
-		return err
-	}
-	stationIDs := map[string]int64{}
-	rows, err := tx.QueryContext(ctx, "SELECT id, code FROM stations")
-	if err != nil {
-		return err
-	}
-	for rows.Next() {
-		var id int64
-		var code string
-		if err := rows.Scan(&id, &code); err != nil {
-			rows.Close()
-			return err
-		}
-		stationIDs[code] = id
-	}
-	rows.Close()
-	trainIDs := map[string]int64{}
-	for _, item := range trains {
-		var id int64
-		if err := tx.QueryRowContext(ctx, "INSERT INTO trains(train_number,route_name) VALUES(?,?) RETURNING id", item.Number, item.Route).Scan(&id); err != nil {
-			return err
-		}
-		trainIDs[item.Number] = id
 	}
 	for _, item := range trains {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO snapshot_trains(run_id,source_key,train_number,route_name) VALUES(?,?,?,?)`, runID, item.Number, item.Number, item.Route); err != nil {
+			return err
+		}
 		for sequence, itemStop := range item.Stops {
-			stationID, ok := stationIDs[itemStop.Station]
-			if !ok {
-				return fmt.Errorf("missing station %s", itemStop.Station)
-			}
-			if _, err := tx.ExecContext(ctx, `INSERT INTO schedules(train_id,station_id,arrival,departure,sequence,arrival_estimated) VALUES(?,?,?,?,?,?)`, trainIDs[item.Number], stationID, itemStop.Arrival, itemStop.Departure, sequence+1, itemStop.Arrival == ""); err != nil {
+			key := fmt.Sprintf("%s:%d:%s", item.Number, sequence, itemStop.Station)
+			if _, err := tx.ExecContext(ctx, `INSERT INTO snapshot_schedules(run_id,source_key,train_key,station_code,arrival,departure,sequence) VALUES(?,?,?,?,?,?,?)`, runID, key, item.Number, itemStop.Station, itemStop.Arrival, itemStop.Departure, sequence+1); err != nil {
 				return err
 			}
 		}
+	}
+	return tx.Commit()
+}
+
+type snapshotRecord struct {
+	Key, TrainKey, StationCode, Name, Line, Route, Arrival, Departure string
+	Sequence                                                          int
+}
+
+func uploadSnapshot(ctx context.Context, remote, local *sql.DB, runID string, batchSize int) error {
+	var stationCount, trainCount, scheduleCount int
+	if err := local.QueryRowContext(ctx, `SELECT COUNT(*) FROM snapshot_stations WHERE run_id = ?`, runID).Scan(&stationCount); err != nil {
+		return err
+	}
+	if err := local.QueryRowContext(ctx, `SELECT COUNT(*) FROM snapshot_trains WHERE run_id = ?`, runID).Scan(&trainCount); err != nil {
+		return err
+	}
+	if err := local.QueryRowContext(ctx, `SELECT COUNT(*) FROM snapshot_schedules WHERE run_id = ?`, runID).Scan(&scheduleCount); err != nil {
+		return err
+	}
+	if _, err := remote.ExecContext(ctx, `INSERT INTO kip_refresh_runs(run_id,status,station_count,train_count,schedule_count) VALUES(?,?,?,?,?) ON CONFLICT(run_id) DO UPDATE SET station_count=excluded.station_count,train_count=excluded.train_count,schedule_count=excluded.schedule_count,status=CASE WHEN kip_refresh_runs.status='swapped' THEN kip_refresh_runs.status ELSE 'uploading' END,updated_at=CURRENT_TIMESTAMP`, runID, "uploading", stationCount, trainCount, scheduleCount); err != nil {
+		return err
+	}
+	for _, spec := range []struct {
+		name, query string
+		count       int
+	}{
+		{"stations", `SELECT source_key,code,name,line FROM snapshot_stations WHERE run_id = ? ORDER BY source_key`, stationCount},
+		{"trains", `SELECT source_key,train_number,route_name,'' FROM snapshot_trains WHERE run_id = ? ORDER BY source_key`, trainCount},
+		{"schedules", `SELECT source_key,train_key,station_code,arrival,departure,sequence FROM snapshot_schedules WHERE run_id = ? ORDER BY source_key`, scheduleCount},
+	} {
+		if err := uploadTable(ctx, remote, local, runID, spec.name, spec.query, spec.count, batchSize); err != nil {
+			return err
+		}
+	}
+	return validateRemoteStaging(ctx, remote, runID)
+}
+
+func uploadTable(ctx context.Context, remote, local *sql.DB, runID, table, query string, count, batchSize int) error {
+	rows, err := local.QueryContext(ctx, query, runID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	batch := make([]snapshotRecord, 0, batchSize)
+	batchNumber := 0
+	completedRecords := 0
+	started := time.Now()
+	flush := func() error {
+		if len(batch) == 0 {
+			return nil
+		}
+		batchStart := completedRecords + 1
+		batchEnd := completedRecords + len(batch)
+		log.Printf("[write] %s batch %d uploading (%d-%d/%d)", table, batchNumber+1, batchStart, batchEnd, count)
+		var done int
+		err := remote.QueryRowContext(ctx, `SELECT COUNT(*) FROM kip_refresh_checkpoints WHERE run_id=? AND table_name=? AND batch_number=? AND status='complete'`, runID, table, batchNumber).Scan(&done)
+		if err != nil {
+			return err
+		}
+		if done == 0 {
+			tx, err := remote.BeginTx(ctx, nil)
+			if err != nil {
+				return err
+			}
+			defer tx.Rollback()
+			for index, record := range batch {
+				var execErr error
+				switch table {
+				case "stations":
+					_, execErr = tx.ExecContext(ctx, `INSERT INTO kip_staging_stations(run_id,source_key,code,name,line) VALUES(?,?,?,?,?) ON CONFLICT(run_id,source_key) DO UPDATE SET code=excluded.code,name=excluded.name,line=excluded.line`, runID, record.Key, record.StationCode, record.Name, record.Line)
+				case "trains":
+					_, execErr = tx.ExecContext(ctx, `INSERT INTO kip_staging_trains(run_id,source_key,train_number,route_name) VALUES(?,?,?,?) ON CONFLICT(run_id,source_key) DO UPDATE SET train_number=excluded.train_number,route_name=excluded.route_name`, runID, record.Key, record.TrainKey, record.Route)
+				case "schedules":
+					_, execErr = tx.ExecContext(ctx, `INSERT INTO kip_staging_schedules(run_id,source_key,train_key,station_code,arrival,departure,sequence) VALUES(?,?,?,?,?,?,?) ON CONFLICT(run_id,source_key) DO UPDATE SET train_key=excluded.train_key,station_code=excluded.station_code,arrival=excluded.arrival,departure=excluded.departure,sequence=excluded.sequence`, runID, record.Key, record.TrainKey, record.StationCode, record.Arrival, record.Departure, record.Sequence)
+				}
+				if execErr != nil {
+					return execErr
+				}
+				if (index+1)%100 == 0 && index+1 < len(batch) {
+					log.Printf("[write] %s batch %d progress (%d/%d records)", table, batchNumber+1, index+1, len(batch))
+				}
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT INTO kip_refresh_checkpoints(run_id,table_name,batch_number,record_count,status) VALUES(?,?,?,?,?) ON CONFLICT(run_id,table_name,batch_number) DO UPDATE SET record_count=excluded.record_count,status='complete',completed_at=CURRENT_TIMESTAMP`, runID, table, batchNumber, len(batch), "complete"); err != nil {
+				return err
+			}
+			if err := tx.Commit(); err != nil {
+				return err
+			}
+		}
+		completedRecords += len(batch)
+		percent := 100
+		if count > 0 {
+			percent = completedRecords * 100 / count
+		}
+		elapsed := time.Since(started)
+		rate := float64(completedRecords) / elapsed.Seconds()
+		remaining := count - completedRecords
+		eta := time.Duration(0)
+		if rate > 0 && remaining > 0 {
+			eta = time.Duration(float64(remaining)/rate) * time.Second
+		}
+		log.Printf("[write %3d%%] %s (%d/%d) %.1f records/s, ETA %s", percent, table, completedRecords, count, rate, eta.Round(time.Second))
+		batch = batch[:0]
+		batchNumber++
+		return nil
+	}
+	for rows.Next() {
+		var r snapshotRecord
+		switch table {
+		case "stations":
+			if err := rows.Scan(&r.Key, &r.StationCode, &r.Name, &r.Line); err != nil {
+				return err
+			}
+		case "trains":
+			if err := rows.Scan(&r.Key, &r.TrainKey, &r.Route, &r.Arrival); err != nil {
+				return err
+			}
+		case "schedules":
+			if err := rows.Scan(&r.Key, &r.TrainKey, &r.StationCode, &r.Arrival, &r.Departure, &r.Sequence); err != nil {
+				return err
+			}
+		}
+		batch = append(batch, r)
+		if len(batch) == batchSize {
+			if err := flush(); err != nil {
+				return err
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if err := flush(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func validateRemoteStaging(ctx context.Context, db *sql.DB, runID string) error {
+	var expected, actual int
+	if err := db.QueryRowContext(ctx, `SELECT station_count FROM kip_refresh_runs WHERE run_id=?`, runID).Scan(&expected); err != nil {
+		return err
+	}
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM kip_staging_stations WHERE run_id=?`, runID).Scan(&actual); err != nil {
+		return err
+	}
+	if expected != actual {
+		return fmt.Errorf("staging station count mismatch: expected %d, got %d", expected, actual)
+	}
+	if err := db.QueryRowContext(ctx, `SELECT train_count FROM kip_refresh_runs WHERE run_id=?`, runID).Scan(&expected); err != nil {
+		return err
+	}
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM kip_staging_trains WHERE run_id=?`, runID).Scan(&actual); err != nil {
+		return err
+	}
+	if expected != actual {
+		return fmt.Errorf("staging train count mismatch: expected %d, got %d", expected, actual)
+	}
+	if err := db.QueryRowContext(ctx, `SELECT schedule_count FROM kip_refresh_runs WHERE run_id=?`, runID).Scan(&expected); err != nil {
+		return err
+	}
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM kip_staging_schedules WHERE run_id=?`, runID).Scan(&actual); err != nil {
+		return err
+	}
+	if expected != actual {
+		return fmt.Errorf("staging schedule count mismatch: expected %d, got %d", expected, actual)
+	}
+	var orphan int
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM kip_staging_schedules s WHERE s.run_id=? AND (NOT EXISTS (SELECT 1 FROM kip_staging_trains t WHERE t.run_id=s.run_id AND t.source_key=s.train_key) OR NOT EXISTS (SELECT 1 FROM kip_staging_stations st WHERE st.run_id=s.run_id AND st.code=s.station_code))`, runID).Scan(&orphan); err != nil {
+		return err
+	}
+	if orphan != 0 {
+		return fmt.Errorf("staging contains %d orphan schedules", orphan)
+	}
+	_, err := db.ExecContext(ctx, `UPDATE kip_refresh_runs SET status='validated',updated_at=CURRENT_TIMESTAMP WHERE run_id=?`, runID)
+	return err
+}
+
+func finalizeSnapshot(ctx context.Context, db *sql.DB, runID string, fetchedAt time.Time) error {
+	var status string
+	if err := db.QueryRowContext(ctx, `SELECT status FROM kip_refresh_runs WHERE run_id=?`, runID).Scan(&status); err != nil {
+		return err
+	}
+	if status != "validated" && status != "swapped" {
+		return fmt.Errorf("run %s is not validated", runID)
+	}
+	if status == "swapped" {
+		return nil
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `INSERT INTO stations(code,name,line) SELECT code,name,line FROM kip_staging_stations WHERE run_id=? ON CONFLICT(code) DO UPDATE SET name=excluded.name,line=excluded.line`, runID); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM schedules`); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM trains`); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO trains(train_number,route_name) SELECT train_number,route_name FROM kip_staging_trains WHERE run_id=?`, runID); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO schedules(train_id,station_id,arrival,departure,sequence,arrival_estimated) SELECT t.id,s.id,ks.arrival,ks.departure,ks.sequence,CASE WHEN ks.arrival='' THEN 1 ELSE 0 END FROM kip_staging_schedules ks JOIN kip_staging_trains kt ON kt.run_id=ks.run_id AND kt.source_key=ks.train_key JOIN trains t ON t.train_number=kt.train_number JOIN stations s ON s.code=ks.station_code WHERE ks.run_id=?`, runID); err != nil {
+		return err
 	}
 	metadata := map[string]string{"source": "KIP KAI Commuter public schedule", "source_name": "KIP KAI Commuter", "source_url": "https://kip.kci.id/", "snapshot_date": fetchedAt.Format("02 Jan 2006"), "effective_date": "Published schedule snapshot", "fetched_at": fetchedAt.Format(time.RFC3339), "day_type": "KIP schedule snapshot", "limitations": "Scheduled timetable snapshot only; non-passenger services are excluded."}
 	for key, value := range metadata {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO schedule_metadata(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value); err != nil {
 			return err
 		}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE kip_refresh_runs SET status='swapped',updated_at=CURRENT_TIMESTAMP WHERE run_id=?`, runID); err != nil {
+		return err
 	}
 	return tx.Commit()
 }

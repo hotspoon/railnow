@@ -50,7 +50,11 @@ KIP KAI Commuter provides a station-by-station public schedule endpoint. To use 
 go run ./cmd/refresh-kip -dry-run
 ```
 
+On Windows PowerShell, use `.\scripts\refresh-kip.ps1 -dry-run` to load values from `.env` automatically. Omit `-dry-run` only when the validated snapshot is ready to replace Turso.
+
 The pipeline logs station progress as a percentage, stores raw station JSON under `.cache/kip/`, resumes from cached station files, filters non-passenger services, validates the normalized snapshot, and only then replaces Turso in one transaction. Run without `-dry-run` after reviewing the validation output.
+
+If a database write fails after the station fetch completes, rerun with `-raw-dir` pointing to the completed cache directory. This skips downloading the station responses again, for example `go run ./cmd/refresh-kip -raw-dir .cache/kip/20261223T123032Z`.
 
 The command first reads KAI Commuter's public station catalog, then fetches every enabled station sequentially (500 ms apart), and writes a raw diagnostic snapshot to the ignored `.cache/kci/` directory. It also checkpoints each successful station in a date-scoped progress file, so rerunning after a timeout resumes unfinished stations instead of downloading the completed ones again. It validates the complete result before replacing `trains` and `schedules` in one Turso transaction; `favorites` and `searches` are preserved. A failed request, parse, validation, or write leaves the active timetable unchanged.
 
