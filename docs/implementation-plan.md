@@ -10,9 +10,14 @@ Status: selesai
 - [x] Validasi umur snapshot jadwal menggunakan batas freshness 30 hari.
 - [x] Request ID, logging, recovery, dan timeout 10 detik ditambahkan ke router.
 - [x] Index query jadwal sudah tersedia pada migration database.
+- [x] Index komposit destination lookup ditambahkan untuk mempercepat join rute.
 - [x] Test untuk snapshot stale, jadwal kosong, rute tidak valid, dan waktu pencarian invalid tersedia.
 
 Commit: `682a946 feat(stage1): harden schedule data contracts and request handling`
+
+Follow-up optimization: `88007da perf(db): optimize destination schedule lookups`
+
+Migration `00004_schedule_destination_lookup.sql` harus dijalankan ke Turso melalui `task migrate:turso` sebelum deployment memakai query baru.
 
 ## Tahap 2 — UX dan aksesibilitas
 
