@@ -1,5 +1,16 @@
 package models
 
+const (
+	ScheduleStatusAvailable = "available"
+	ScheduleStatusStale     = "stale"
+	ScheduleStatusNoService = "no_service"
+	ScheduleStatusError     = "error"
+	ScheduleStatusUnknown   = "unknown"
+
+	SavedRouteStatusOK           = "ok"
+	SavedRouteStatusInvalidRoute = "invalid_route"
+)
+
 type Station struct {
 	ID               int64
 	Code, Name, Line string

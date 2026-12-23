@@ -156,7 +156,7 @@ func (s *Service) SavedSchedules(ctx context.Context, routes []models.SavedRoute
 	stations, err := s.Stations(ctx)
 	if err != nil {
 		for _, route := range routes {
-			out = append(out, models.SavedRouteSchedule{From: route.From, To: route.To, Status: "error"})
+			out = append(out, models.SavedRouteSchedule{From: route.From, To: route.To, Status: models.ScheduleStatusError})
 		}
 		return out
 	}
@@ -167,7 +167,7 @@ func (s *Service) SavedSchedules(ctx context.Context, routes []models.SavedRoute
 	jakarta, _ := time.LoadLocation("Asia/Jakarta")
 	threshold := s.now().In(jakarta).Format("15:04")
 	for _, route := range routes {
-		item := models.SavedRouteSchedule{From: route.From, To: route.To, Status: "invalid_route"}
+		item := models.SavedRouteSchedule{From: route.From, To: route.To, Status: models.SavedRouteStatusInvalidRoute}
 		from, fromExists := stationsByID[route.From]
 		to, toExists := stationsByID[route.To]
 		if route.From <= 0 || route.To <= 0 || route.From == route.To || !fromExists || !toExists {
@@ -178,7 +178,7 @@ func (s *Service) SavedSchedules(ctx context.Context, routes []models.SavedRoute
 		item.ToName = to.Name
 		departures, err := s.repo.Departures(ctx, route.From, route.To, threshold)
 		if err != nil {
-			item.Status = "error"
+			item.Status = models.ScheduleStatusError
 			out = append(out, item)
 			continue
 		}
@@ -188,11 +188,11 @@ func (s *Service) SavedSchedules(ctx context.Context, routes []models.SavedRoute
 			dayOffset = 1
 		}
 		if err != nil {
-			item.Status = "error"
+			item.Status = models.ScheduleStatusError
 		} else if len(departures) == 0 {
-			item.Status = "no_service"
+			item.Status = models.ScheduleStatusNoService
 		} else {
-			item.Status = "ok"
+			item.Status = models.SavedRouteStatusOK
 			next := departures[0]
 			next.DayOffset = dayOffset
 			item.Next = &next

@@ -3,8 +3,10 @@ package app
 
 import (
 	"database/sql"
+	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/hotspoon/railnow/internal/handler"
 	"github.com/hotspoon/railnow/internal/repository"
 	"github.com/hotspoon/railnow/internal/service"
@@ -16,6 +18,11 @@ func NewHandler(db *sql.DB) *chi.Mux {
 	s := service.New(repository.New(db))
 	h := handler.New(s)
 	r := chi.NewRouter()
+	r.Use(middleware.RequestID)
+	r.Use(middleware.RealIP)
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+	r.Use(middleware.Timeout(10 * time.Second))
 	r.Get("/", h.Home)
 	r.Get("/search", h.Search)
 	r.Get("/schedule", h.Schedule)

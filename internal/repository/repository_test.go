@@ -89,3 +89,14 @@ func TestApplyScheduleFreshness(t *testing.T) {
 		})
 	}
 }
+
+func TestApplyScheduleFreshnessMarksDataStaleAfterThirtyDays(t *testing.T) {
+	now := time.Date(2026, 7, 30, 12, 0, 0, 0, time.UTC)
+	info := models.ScheduleInfo{FetchedAt: now.Add(-30*24*time.Hour - time.Second).Format(time.RFC3339)}
+
+	applyScheduleFreshness(&info, now)
+
+	if info.Status != models.ScheduleStatusStale || !info.Stale {
+		t.Fatalf("freshness = %q, stale=%t, want stale", info.Status, info.Stale)
+	}
+}

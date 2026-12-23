@@ -8,6 +8,8 @@ import (
 	"time"
 )
 
+const maxScheduleAge = 30 * 24 * time.Hour
+
 type Repository struct{ db *sql.DB }
 
 func New(db *sql.DB) *Repository { return &Repository{db: db} }
@@ -167,7 +169,7 @@ func (r *Repository) ScheduleInfo(ctx context.Context) (models.ScheduleInfo, err
 		return models.ScheduleInfo{}, err
 	}
 	defer rows.Close()
-	info := models.ScheduleInfo{DayType: "Jenis hari tidak diketahui", Status: "unknown"}
+	info := models.ScheduleInfo{DayType: "Jenis hari tidak diketahui", Status: models.ScheduleStatusUnknown}
 	for rows.Next() {
 		var key, value string
 		if err := rows.Scan(&key, &value); err != nil {
@@ -208,7 +210,7 @@ func applyScheduleFreshness(info *models.ScheduleInfo, now time.Time) {
 		updated, err = time.Parse("02 Jan 2006", info.SnapshotDate)
 	}
 	if err != nil || updated.IsZero() {
-		info.Status = "unknown"
+		info.Status = models.ScheduleStatusUnknown
 		info.UpdatedLabel = ""
 		info.Stale = false
 		return
@@ -218,11 +220,11 @@ func applyScheduleFreshness(info *models.ScheduleInfo, now time.Time) {
 		jakarta = time.FixedZone("WIB", 7*60*60)
 	}
 	info.UpdatedLabel = updated.In(jakarta).Format("02 Jan 2006, 15:04 WIB")
-	info.Stale = now.Sub(updated) > 30*24*time.Hour
+	info.Stale = now.Sub(updated) > maxScheduleAge
 	if info.Stale {
-		info.Status = "stale"
+		info.Status = models.ScheduleStatusStale
 	} else {
-		info.Status = "available"
+		info.Status = models.ScheduleStatusAvailable
 	}
 }
 func minutes(a, b string) int {
