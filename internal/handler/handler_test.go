@@ -32,6 +32,30 @@ func TestSavedRouteSchedulesValidatesBatchLimit(t *testing.T) {
 	}
 }
 
+func TestSavedRouteSchedulesExposesVersionedSnapshotContract(t *testing.T) {
+	handler := savedHandler(t)
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/saved-routes/schedules", bytes.NewReader([]byte(`{"routes":[]}`)))
+	response := httptest.NewRecorder()
+
+	handler.SavedRouteSchedules(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", response.Code, response.Body.String())
+	}
+	var payload struct {
+		Version  string `json:"version"`
+		Snapshot struct {
+			Status string `json:"status"`
+		} `json:"snapshot"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Version != "v1" || payload.Snapshot.Status != "available" {
+		t.Fatalf("contract = %#v, want v1 available snapshot", payload)
+	}
+}
+
 func TestSavedRouteSchedulesReturnsPartialResultsWithoutCaching(t *testing.T) {
 	handler := savedHandler(t)
 	body := []byte(`{"routes":[{"from":1,"to":2},{"from":1,"to":3},{"from":1,"to":1}]}`)

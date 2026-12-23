@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/hotspoon/railnow/internal/models"
 	"github.com/hotspoon/railnow/internal/service"
+	"github.com/hotspoon/railnow/internal/transport"
 	"github.com/hotspoon/railnow/templates/components"
 	"github.com/hotspoon/railnow/templates/pages"
 	"io"
@@ -173,9 +174,7 @@ type savedRoutesRequest struct {
 }
 
 type savedRoutesResponse struct {
-	UpdatedAt string                      `json:"updated_at,omitempty"`
-	DataState string                      `json:"data_status"`
-	Routes    []models.SavedRouteSchedule `json:"routes"`
+	transport.SavedRouteSchedulesResponse
 }
 
 func (h *Handler) SavedRouteSchedules(w http.ResponseWriter, r *http.Request) {
@@ -202,10 +201,7 @@ func (h *Handler) SavedRouteSchedules(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	response := savedRoutesResponse{
-		UpdatedAt: strings.TrimSpace(info.FetchedAt),
-		DataState: info.Status,
-		Routes:    h.service.SavedSchedules(r.Context(), request.Routes),
-	}
+	response := savedRoutesResponse{SavedRouteSchedulesResponse: transport.NewSavedRouteSchedulesResponse(info, h.service.SavedSchedules(r.Context(), request.Routes))}
+	response.UpdatedAt = strings.TrimSpace(response.UpdatedAt)
 	_ = json.NewEncoder(w).Encode(response)
 }
