@@ -8,15 +8,30 @@ import (
 	"github.com/hotspoon/railnow/internal/repository"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
 var ErrInvalidSearchTime = errors.New("invalid search time")
 
 type Service struct {
-	repo *repository.Repository
-	now  func() time.Time
+	repo          *repository.Repository
+	now           func() time.Time
+	mu            sync.RWMutex
+	stationsCache struct {
+		value []models.Station
+		at    time.Time
+	}
+	scheduleInfoCache struct {
+		value models.ScheduleInfo
+		at    time.Time
+	}
 }
+
+const (
+	stationsCacheTTL     = 5 * time.Minute
+	scheduleInfoCacheTTL = 30 * time.Second
+)
 
 func New(repo *repository.Repository) *Service {
 	return NewWithClock(repo, time.Now)
@@ -25,25 +40,64 @@ func NewWithClock(repo *repository.Repository, clock func() time.Time) *Service 
 	return &Service{repo: repo, now: clock}
 }
 func (s *Service) Stations(ctx context.Context) ([]models.Station, error) {
-	return s.repo.Stations(ctx)
+	now := s.now()
+	s.mu.RLock()
+	if now.Sub(s.stationsCache.at) < stationsCacheTTL && s.stationsCache.value != nil {
+		stations := cloneStations(s.stationsCache.value)
+		s.mu.RUnlock()
+		return stations, nil
+	}
+	s.mu.RUnlock()
+
+	stations, err := s.repo.Stations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	s.stationsCache.value = cloneStations(stations)
+	s.stationsCache.at = now
+	s.mu.Unlock()
+	return stations, nil
 }
 func (s *Service) Destinations(ctx context.Context, from int64) ([]models.Station, error) {
 	return s.repo.Destinations(ctx, from)
 }
 func (s *Service) ScheduleInfo(ctx context.Context) (models.ScheduleInfo, error) {
-	return s.repo.ScheduleInfo(ctx)
+	now := s.now()
+	s.mu.RLock()
+	if now.Sub(s.scheduleInfoCache.at) < scheduleInfoCacheTTL && !s.scheduleInfoCache.at.IsZero() {
+		info := s.scheduleInfoCache.value
+		s.mu.RUnlock()
+		return info, nil
+	}
+	s.mu.RUnlock()
+
+	info, err := s.repo.ScheduleInfo(ctx)
+	if err != nil {
+		return models.ScheduleInfo{}, err
+	}
+	s.mu.Lock()
+	s.scheduleInfoCache.value = info
+	s.scheduleInfoCache.at = now
+	s.mu.Unlock()
+	return info, nil
 }
 func (s *Service) Home(ctx context.Context) (models.ScheduleInfo, error) {
-	return s.repo.ScheduleInfo(ctx)
+	return s.ScheduleInfo(ctx)
 }
 func (s *Service) Search(ctx context.Context, from, to int64, selectedTime string) (models.SearchPage, error) {
-	a, e := s.repo.Station(ctx, from)
+	stations, e := s.Stations(ctx)
 	if e != nil {
 		return models.SearchPage{}, e
 	}
-	b, e := s.repo.Station(ctx, to)
-	if e != nil {
-		return models.SearchPage{}, e
+	stationByID := make(map[int64]models.Station, len(stations))
+	for _, station := range stations {
+		stationByID[station.ID] = station
+	}
+	a, fromOK := stationByID[from]
+	b, toOK := stationByID[to]
+	if !fromOK || !toOK {
+		return models.SearchPage{}, errors.New("invalid station")
 	}
 	jakarta, _ := time.LoadLocation("Asia/Jakarta")
 	current := s.now().In(jakarta)
@@ -66,12 +120,16 @@ func (s *Service) Search(ctx context.Context, from, to int64, selectedTime strin
 	for i := range d {
 		d[i].DayOffset = dayOffset
 	}
-	info, e := s.repo.ScheduleInfo(ctx)
+	info, e := s.ScheduleInfo(ctx)
 	page := models.SearchPage{From: a, To: b, Departures: d, ScheduleInfo: info, SearchTime: selectedTime}
 	if !hasUpcomingDirect {
 		page.Transfers, e = s.Transfers(ctx, a, b, threshold, dayOffset-1)
 	}
 	return page, e
+}
+
+func cloneStations(stations []models.Station) []models.Station {
+	return append([]models.Station(nil), stations...)
 }
 
 func searchThreshold(now time.Time, selected string) (string, int, error) {

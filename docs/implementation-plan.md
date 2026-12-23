@@ -19,6 +19,8 @@ Follow-up optimization: `88007da perf(db): optimize destination schedule lookups
 
 Migration `00004_schedule_destination_lookup.sql` harus dijalankan ke Turso melalui `task migrate:turso` sebelum deployment memakai query baru.
 
+Follow-up caching: daftar stasiun disimpan selama 5 menit dan metadata snapshot selama 30 detik per instance service, sehingga warm request tidak mengulang read yang sama ke Turso.
+
 ## Tahap 2 — UX dan aksesibilitas
 
 Status: selesai
