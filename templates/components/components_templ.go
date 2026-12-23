@@ -264,7 +264,7 @@ func SearchForm(stations []models.Station, fromID, toID int64, searchTime string
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "><label for=\"search-time\" class=\"time-input-label mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200\">Jam keberangkatan</label> <input id=\"search-time\" name=\"time\" type=\"time\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "><label for=\"search-time\" class=\"time-input-label mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200\">Jam keberangkatan</label><div class=\"time-input-shell\"><span class=\"time-input-icon\" aria-hidden=\"true\"></span> <input id=\"search-time\" name=\"time\" type=\"time\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -287,7 +287,7 @@ func SearchForm(stations []models.Station, fromID, toID int64, searchTime string
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, " class=\"time-input w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold outline-none focus:border-blue-500 dark:bg-slate-800\"><p class=\"mt-1 text-xs text-slate-500\">Jam yang sudah lewat akan dicari untuk besok.</p></div></fieldset><button id=\"search-submit\" class=\"search-submit-button mt-6 w-full rounded-2xl bg-blue-600 py-3.5 font-bold text-white shadow-lg shadow-blue-600/25 active:scale-[.98]\" data-label=\"Cari kereta berikutnya\">Cari kereta berikutnya</button><p id=\"search-feedback\" class=\"mt-3 hidden text-center text-sm text-rose-600\" role=\"alert\"></p></form>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, " class=\"time-input w-full px-3 py-3 text-base font-bold outline-none dark:bg-slate-800\"></div><p class=\"mt-1 text-xs text-slate-500\">Jam yang sudah lewat akan dicari untuk besok.</p></div></fieldset><button id=\"search-submit\" class=\"search-submit-button mt-6 w-full rounded-2xl bg-blue-600 py-3.5 font-bold text-white shadow-lg shadow-blue-600/25 active:scale-[.98]\" data-label=\"Cari kereta berikutnya\">Cari kereta berikutnya</button><p id=\"search-feedback\" class=\"mt-3 hidden text-center text-sm text-rose-600\" role=\"alert\"></p></form>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

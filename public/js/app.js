@@ -2,6 +2,21 @@ const SAVED_KEY = "railnow.savedRoutes";
 const RECENT_KEY = "railnow.recentStations";
 const RECENT_ROUTE_KEY = "railnow.recentRoutes";
 const THEME_KEY = "jadwalkrl.theme";
+const PALETTE_THEMES = [
+  "winter",
+  "dark",
+  "snowwhite",
+  "palette-navy-ice",
+  "palette-midnight-cream",
+  "palette-sage-navy",
+  "palette-coral-night",
+  "palette-sky-stone",
+  "palette-lavender-navy",
+  "palette-teal-paper",
+  "palette-classic-blue",
+  "palette-plum-sky",
+  "palette-night-teal",
+];
 let allowedDestinations = null;
 let destinationRequest = 0;
 let destinationTimer = null;
@@ -121,11 +136,25 @@ function write(key, value) {
 }
 function applyTheme(theme) {
   const selected = theme === "princess" ? "snowwhite" : theme;
-  const resolved = ["winter", "dark", "snowwhite"].includes(selected) ? selected : "winter";
+  const resolved = PALETTE_THEMES.includes(selected) ? selected : "winter";
   document.documentElement.dataset.theme = resolved;
   document.documentElement.classList.toggle("dark", resolved === "dark");
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = { winter: "#294b9b", dark: "#0f172a", snowwhite: "#1f4f9f" }[resolved];
+  if (meta) meta.content = {
+    winter: "#294b9b",
+    dark: "#0f172a",
+    snowwhite: "#1f4f9f",
+    "palette-navy-ice": "#304b8e",
+    "palette-midnight-cream": "#0d1c42",
+    "palette-sage-navy": "#123458",
+    "palette-coral-night": "#16115e",
+    "palette-sky-stone": "#355872",
+    "palette-lavender-navy": "#2d336b",
+    "palette-teal-paper": "#116a7b",
+    "palette-classic-blue": "#133e87",
+    "palette-plum-sky": "#243a73",
+    "palette-night-teal": "#232f72",
+  }[resolved];
   document.querySelectorAll("[data-theme-option]").forEach((option) => {
     option.setAttribute("aria-checked", String(option.dataset.themeOption === resolved));
   });

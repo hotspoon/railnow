@@ -23,20 +23,53 @@
   color: #294b9b;
   box-shadow: inset 0 0 0 1px #294b9b;
 }
+.time-input-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  overflow: hidden;
+  border: 1px solid #b9cde8;
+  border-radius: 1rem;
+  background: rgba(255,255,255,.9);
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.time-input-shell:focus-within {
+  border-color: #3867b2;
+  box-shadow: 0 0 0 3px rgba(56,103,178,.18);
+}
+.time-input-icon {
+  position: relative;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 1.1rem;
+  margin-left: .95rem;
+  border: 2px solid #6f87a8;
+  border-radius: 50%;
+}
+.time-input-icon::before,
+.time-input-icon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  background: currentColor;
+  transform-origin: top center;
+}
+.time-input-icon::before { height: .3rem; transform: translate(-50%, -100%); }
+.time-input-icon::after { height: .25rem; transform: translate(-50%, -10%) rotate(120deg); }
 .time-input {
-  min-height: 3.25rem;
-  border-color: #b9cde8 !important;
+  min-height: 3.5rem;
+  min-width: 0;
   font-size: 1.1rem !important;
   font-variant-numeric: tabular-nums;
   letter-spacing: .03em;
   color: #17213e;
   color-scheme: light;
-  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
-}
-.time-input:focus-visible {
-  border-color: #3867b2 !important;
-  box-shadow: 0 0 0 3px rgba(56,103,178,.18);
-  outline: 0;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 .time-input::-webkit-calendar-picker-indicator {
   width: 1.25rem;
@@ -313,6 +346,8 @@ html {
   z-index: 60;
   display: grid;
   min-width: 10.5rem;
+  max-height: min(70vh, 28rem);
+  overflow-y: auto;
   gap: .25rem;
   padding: .4rem;
   border: 1px solid #c8d9f2;
@@ -340,6 +375,7 @@ html[data-theme="dark"] .winter-storybook {
 }
 html[data-theme="dark"] .winter-storybook .bg-white,
 html[data-theme="dark"] .winter-storybook .station-options,
+html[data-theme="dark"] .winter-storybook [class~="bg-white/75"],
 html[data-theme="dark"] .winter-storybook [class~="dark:bg-slate-900"] { background: #111f33 !important; border-color: #2b405c !important; box-shadow: 0 8px 22px rgba(0,0,0,.28); }
 html[data-theme="dark"] .winter-storybook .bg-blue-600 { background: linear-gradient(135deg, #3977d8, #2858ad) !important; box-shadow: 0 10px 22px rgba(39,91,177,.28) !important; }
 html[data-theme="dark"] .winter-storybook .text-slate-900 { color: #f2f6fb !important; }
@@ -350,11 +386,16 @@ html[data-theme="dark"] .winter-storybook .border-slate-200 { border-color: #2b4
 html[data-theme="dark"] .winter-storybook .station-trigger,
 html[data-theme="dark"] .winter-storybook .station-query { color: #edf4ff; }
 html[data-theme="dark"] .winter-storybook .station-query { border-color: #365170; background: #162943; }
-html[data-theme="dark"] .winter-storybook .time-input { border-color: #365170 !important; background: #162943 !important; color: #edf4ff; color-scheme: dark; }
+html[data-theme="dark"] .winter-storybook .time-input-shell { border-color: #365170; background: #162943; }
+html[data-theme="dark"] .winter-storybook .time-input { color: #edf4ff; color-scheme: dark; }
+html[data-theme="dark"] .winter-storybook .time-input-icon { border-color: #8eacd5; }
 html[data-theme="dark"] .winter-storybook .time-mode-button { border-color: #365170; background: #13243a; color: #aebed1; }
 html[data-theme="dark"] .winter-storybook .time-mode-button.is-active { border-color: #72a8ff; background: #1a3965; color: #d8e8ff; box-shadow: inset 0 0 0 1px #72a8ff; }
 html[data-theme="dark"] .winter-storybook .save-route { border-color: #6f9ed8; background: #162943; color: #cfe1ff; box-shadow: 0 3px 0 #274a7a; }
 html[data-theme="dark"] .winter-storybook .bottom-nav { border-color: #2b405c !important; background: rgba(13,27,46,.96) !important; box-shadow: 0 -6px 20px rgba(0,0,0,.28); }
+html[data-theme="dark"] .winter-storybook .schedule-status-details { border-color: #2b405c !important; }
+html[data-theme="dark"] .winter-storybook .schedule-status .text-amber-700 { color: #f3c969 !important; }
+html[data-theme="dark"] .winter-storybook .schedule-status .text-emerald-700 { color: #6dd4a0 !important; }
 html[data-theme="dark"] .theme-menu { border-color: #2b405c; background: #111f33; }
 html[data-theme="dark"] .theme-menu button { color: #dce8f7; }
 html[data-theme="dark"] .theme-menu button:hover,
@@ -419,13 +460,62 @@ html[data-theme="snowwhite"] .winter-storybook .bottom-nav { border-color: #b9d1
 html[data-theme="snowwhite"] .winter-storybook .station-trigger,
 html[data-theme="snowwhite"] .winter-storybook .station-query { color: #182a4b; }
 html[data-theme="snowwhite"] .winter-storybook .station-query { border-color: #c8daf1; background: #f7fbff; }
-html[data-theme="snowwhite"] .winter-storybook .time-input { border-color: #ddc681 !important; background: #fffefa !important; }
+html[data-theme="snowwhite"] .winter-storybook .time-input-shell { border-color: #ddc681; background: #fffefa; }
+html[data-theme="snowwhite"] .winter-storybook .time-input-icon { border-color: #a8883b; }
 html[data-theme="snowwhite"] .winter-storybook .time-mode-button.is-active { border-color: #b4232b; background: #fff1ef; color: #a52b35; box-shadow: inset 0 0 0 1px #b4232b; }
 html[data-theme="snowwhite"] .winter-storybook .upcoming-more > summary { border-color: #b9d1f2; color: #aa1f2b; }
 html[data-theme="snowwhite"] .theme-menu { border-color: #b9d1f2; background: rgba(255,253,244,.98); }
 html[data-theme="snowwhite"] .theme-menu button { color: #182a4b; }
 html[data-theme="snowwhite"] .theme-menu button:hover,
 html[data-theme="snowwhite"] .theme-menu button[aria-checked="true"] { background: #fff0c4; color: #aa1f2b; }
+
+/* Color Hunt-inspired palettes. All components consume the same semantic tokens. */
+html[data-theme="palette-navy-ice"] { --palette-bg: #f0efe0; --palette-surface: #fafaf5; --palette-soft: #e6f7fa; --palette-primary: #304b8e; --palette-primary-strong: #22396f; --palette-ink: #0d1c42; --palette-muted: #536a88; --palette-border: #b8cadf; --palette-highlight: #83d7ea; }
+html[data-theme="palette-midnight-cream"] { --palette-bg: #fcf1d0; --palette-surface: #fff9e8; --palette-soft: #e8edff; --palette-primary: #22396f; --palette-primary-strong: #0d1c42; --palette-ink: #0d1c42; --palette-muted: #596989; --palette-border: #d9cda4; --palette-highlight: #d6b45c; }
+html[data-theme="palette-sage-navy"] { --palette-bg: #edf7bd; --palette-surface: #f8fce7; --palette-soft: #ddf1e8; --palette-primary: #4e8d9c; --palette-primary-strong: #123458; --palette-ink: #123458; --palette-muted: #5b7180; --palette-border: #bcd4c7; --palette-highlight: #85c79a; }
+html[data-theme="palette-coral-night"] { --palette-bg: #fff1e8; --palette-surface: #fff9f4; --palette-soft: #ffe1d7; --palette-primary: #3730aa; --palette-primary-strong: #16115e; --palette-ink: #16115e; --palette-muted: #6d678c; --palette-border: #d9d5ee; --palette-highlight: #ff653f; }
+html[data-theme="palette-sky-stone"] { --palette-bg: #f7f8f0; --palette-surface: #ffffff; --palette-soft: #e5f1fa; --palette-primary: #355872; --palette-primary-strong: #29465d; --palette-ink: #263e54; --palette-muted: #66798b; --palette-border: #c8d7e0; --palette-highlight: #9cd5ff; }
+html[data-theme="palette-lavender-navy"] { --palette-bg: #fff2f2; --palette-surface: #fff9fa; --palette-soft: #e8eaf8; --palette-primary: #2d336b; --palette-primary-strong: #1f2454; --palette-ink: #20264d; --palette-muted: #6e7390; --palette-border: #d3d6eb; --palette-highlight: #a9b5df; }
+html[data-theme="palette-teal-paper"] { --palette-bg: #ece5c7; --palette-surface: #fcfaf1; --palette-soft: #d9f0ee; --palette-primary: #116a7b; --palette-primary-strong: #0a4954; --palette-ink: #163e48; --palette-muted: #63777a; --palette-border: #c4d5d1; --palette-highlight: #c2dedc; }
+html[data-theme="palette-classic-blue"] { --palette-bg: #f3f3e0; --palette-surface: #fbfcf4; --palette-soft: #e5eff9; --palette-primary: #133e87; --palette-primary-strong: #0d2f68; --palette-ink: #162e4c; --palette-muted: #61738b; --palette-border: #c2d3e8; --palette-highlight: #608bc1; }
+html[data-theme="palette-plum-sky"] { --palette-bg: #f2ebe9; --palette-surface: #fcf9f8; --palette-soft: #eae3f1; --palette-primary: #243a73; --palette-primary-strong: #7c3e66; --palette-ink: #2b304e; --palette-muted: #716f82; --palette-border: #d8d1dc; --palette-highlight: #a5becc; }
+html[data-theme="palette-night-teal"] { --palette-bg: #eaf3f3; --palette-surface: #f8fcfc; --palette-soft: #dce7fa; --palette-primary: #232f72; --palette-primary-strong: #121358; --palette-ink: #1d2855; --palette-muted: #667394; --palette-border: #c5d0e2; --palette-highlight: #36ada3; }
+
+html[data-theme^="palette-"] .winter-storybook {
+  background: linear-gradient(145deg, var(--palette-bg) 0%, var(--palette-surface) 55%, var(--palette-soft) 100%) !important;
+  color: var(--palette-ink);
+}
+html[data-theme^="palette-"] .winter-storybook .bg-white,
+html[data-theme^="palette-"] .winter-storybook .station-options,
+html[data-theme^="palette-"] .winter-storybook [class~="bg-white/75"],
+html[data-theme^="palette-"] .winter-storybook [class~="dark:bg-slate-900"] {
+  background: var(--palette-surface) !important;
+  border-color: var(--palette-border) !important;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--palette-primary-strong) 12%, transparent);
+}
+html[data-theme^="palette-"] .winter-storybook .bg-blue-600 { background: linear-gradient(135deg, var(--palette-primary), var(--palette-primary-strong)) !important; box-shadow: 0 10px 22px color-mix(in srgb, var(--palette-primary) 22%, transparent) !important; }
+html[data-theme^="palette-"] .winter-storybook .text-blue-600 { color: var(--palette-primary) !important; }
+html[data-theme^="palette-"] .winter-storybook .text-slate-900 { color: var(--palette-ink) !important; }
+html[data-theme^="palette-"] .winter-storybook .text-slate-500 { color: var(--palette-muted) !important; }
+html[data-theme^="palette-"] .winter-storybook .text-slate-400 { color: color-mix(in srgb, var(--palette-muted) 78%, white) !important; }
+html[data-theme^="palette-"] .winter-storybook .border-slate-200 { border-color: var(--palette-border) !important; }
+html[data-theme^="palette-"] .winter-storybook .station-trigger,
+html[data-theme^="palette-"] .winter-storybook .station-query { color: var(--palette-ink); }
+html[data-theme^="palette-"] .winter-storybook .station-query { border-color: var(--palette-border); background: var(--palette-soft); }
+html[data-theme^="palette-"] .winter-storybook .time-input-shell { border-color: var(--palette-border); background: var(--palette-surface); }
+html[data-theme^="palette-"] .winter-storybook .time-input { color: var(--palette-ink); }
+html[data-theme^="palette-"] .winter-storybook .time-input-icon { border-color: var(--palette-primary); }
+html[data-theme^="palette-"] .winter-storybook .time-mode-button { border-color: var(--palette-border); background: var(--palette-surface); color: var(--palette-muted); }
+html[data-theme^="palette-"] .winter-storybook .time-mode-button.is-active { border-color: var(--palette-primary); background: var(--palette-soft); color: var(--palette-primary-strong); box-shadow: inset 0 0 0 1px var(--palette-primary); }
+html[data-theme^="palette-"] .winter-storybook .save-route { border-color: var(--palette-highlight); background: var(--palette-surface); color: var(--palette-primary-strong); box-shadow: 0 3px 0 color-mix(in srgb, var(--palette-highlight) 72%, white); }
+html[data-theme^="palette-"] .winter-storybook .bottom-nav { border-color: var(--palette-border) !important; background: color-mix(in srgb, var(--palette-surface) 94%, transparent) !important; }
+html[data-theme^="palette-"] .winter-storybook .schedule-status-details { border-color: var(--palette-border) !important; }
+html[data-theme^="palette-"] .winter-storybook .schedule-status .text-amber-700 { color: #9a6500 !important; }
+html[data-theme^="palette-"] .winter-storybook .schedule-status .text-emerald-700 { color: #16734a !important; }
+html[data-theme^="palette-"] .theme-menu { border-color: var(--palette-border); background: var(--palette-surface); }
+html[data-theme^="palette-"] .theme-menu button { color: var(--palette-ink); }
+html[data-theme^="palette-"] .theme-menu button:hover,
+html[data-theme^="palette-"] .theme-menu button[aria-checked="true"] { background: var(--palette-soft); color: var(--palette-primary-strong); }
 
 @media (max-width: 410px) {
   .route-results-header {

@@ -17,7 +17,7 @@ templ Page(title string, content templ.Component) {
 				try {
 					const storedTheme = localStorage.getItem("jadwalkrl.theme");
 					const theme = storedTheme === "princess" ? "snowwhite" : storedTheme;
-					if (["winter", "dark", "snowwhite"].includes(theme)) {
+					if (["winter", "dark", "snowwhite", "palette-navy-ice", "palette-midnight-cream", "palette-sage-navy", "palette-coral-night", "palette-sky-stone", "palette-lavender-navy", "palette-teal-paper", "palette-classic-blue", "palette-plum-sky", "palette-night-teal"].includes(theme)) {
 						document.documentElement.dataset.theme = theme;
 						if (theme === "dark") document.documentElement.classList.add("dark");
 					}
@@ -44,6 +44,16 @@ templ Page(title string, content templ.Component) {
 					<button type="button" role="menuitemradio" data-theme-option="winter">❄ Winter</button>
 					<button type="button" role="menuitemradio" data-theme-option="dark">◐ Gelap</button>
 					<button type="button" role="menuitemradio" data-theme-option="snowwhite">🍎 Snow White</button>
+					<button type="button" role="menuitemradio" data-theme-option="palette-navy-ice">Navy Ice</button>
+					<button type="button" role="menuitemradio" data-theme-option="palette-midnight-cream">Midnight Cream</button>
+					<button type="button" role="menuitemradio" data-theme-option="palette-sage-navy">Sage Navy</button>
+					<button type="button" role="menuitemradio" data-theme-option="palette-coral-night">Coral Night</button>
+					<button type="button" role="menuitemradio" data-theme-option="palette-sky-stone">Sky Stone</button>
+					<button type="button" role="menuitemradio" data-theme-option="palette-lavender-navy">Lavender Navy</button>
+					<button type="button" role="menuitemradio" data-theme-option="palette-teal-paper">Teal Paper</button>
+					<button type="button" role="menuitemradio" data-theme-option="palette-classic-blue">Classic Blue</button>
+					<button type="button" role="menuitemradio" data-theme-option="palette-plum-sky">Plum Sky</button>
+					<button type="button" role="menuitemradio" data-theme-option="palette-night-teal">Night Teal</button>
 				</div>
 			</nav>
 		</body>
