@@ -1,5 +1,8 @@
 .station-option-list { max-height: min(14rem, 42dvh); overflow-y: auto; overscroll-behavior: contain; }
 .station-trigger, .station-options button { min-height: 2.75rem; text-align: left; touch-action: manipulation; }
+.winter-storybook button:focus-visible,
+.winter-storybook a:focus-visible,
+.winter-storybook input:focus-visible { outline: 3px solid rgba(56,103,178,.3); outline-offset: 2px; }
 .station-options button { display: flex; width: 100%; justify-content: space-between; align-items: center; border-radius: .5rem; padding: .625rem .75rem; }
 .station-options button[hidden] { display: none; }
 .station-options button:hover, .station-options button:focus-visible { background: #eff6ff; outline: 0; }

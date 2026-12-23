@@ -127,7 +127,7 @@ func homeContent(stations []models.Station, fromID, toID int64, info models.Sche
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<section id=\"schedule-results\" class=\"mt-6\"></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<section id=\"schedule-results\" class=\"mt-6\" aria-live=\"polite\" aria-busy=\"false\"></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -331,7 +331,7 @@ func SearchResult(page models.SearchPage) templ.Component {
 			templ_7745c5c3_Var13 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<section id=\"schedule-results\" class=\"animate-in\"><div class=\"route-results-header my-5\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<section id=\"schedule-results\" class=\"animate-in\" aria-live=\"polite\" aria-busy=\"false\"><div class=\"route-results-header my-5\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

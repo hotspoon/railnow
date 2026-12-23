@@ -34,7 +34,7 @@ func SearchForm(stations []models.Station, fromID, toID int64, searchTime string
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<form action=\"/search\" method=\"get\" class=\"storybook-select-card rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800\" hx-get=\"/search\" hx-target=\"#schedule-results\" hx-swap=\"outerHTML\" hx-indicator=\"#search-loading\" hx-push-url=\"true\"><label class=\"block text-xs font-bold uppercase tracking-widest text-slate-400\">Dari</label> <button type=\"button\" id=\"from-trigger\" class=\"station-trigger mt-1 w-full py-2 text-left text-lg font-semibold\" data-target=\"from\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-controls=\"from-options\">Pilih stasiun</button> <input id=\"from\" name=\"from\" type=\"hidden\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<form action=\"/search\" method=\"get\" class=\"storybook-select-card rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800\" hx-get=\"/search\" hx-target=\"#schedule-results\" hx-swap=\"outerHTML\" hx-indicator=\"#search-loading\" hx-push-url=\"true\"><label id=\"from-label\" class=\"block text-xs font-bold uppercase tracking-widest text-slate-400\">Dari</label> <button type=\"button\" id=\"from-trigger\" class=\"station-trigger mt-1 w-full py-2 text-left text-lg font-semibold\" data-target=\"from\" aria-labelledby=\"from-label\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-controls=\"from-options\">Pilih stasiun</button> <input id=\"from\" name=\"from\" type=\"hidden\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -109,7 +109,7 @@ func SearchForm(stations []models.Station, fromID, toID int64, searchTime string
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div></div><div class=\"my-1 border-t border-dashed border-slate-200\"></div><div class=\"flex items-center justify-between\"><label class=\"block text-xs font-bold uppercase tracking-widest text-slate-400\">Ke</label> <button type=\"button\" id=\"swap-route\" class=\"text-sm font-bold text-blue-600\">Tukar</button></div><button type=\"button\" id=\"to-trigger\" class=\"station-trigger mt-1 w-full py-2 text-left text-lg font-semibold\" data-target=\"to\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-controls=\"to-options\">Pilih stasiun</button> <input id=\"to\" name=\"to\" type=\"hidden\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div></div><div class=\"my-1 border-t border-dashed border-slate-200\"></div><div class=\"flex items-center justify-between\"><label id=\"to-label\" class=\"block text-xs font-bold uppercase tracking-widest text-slate-400\">Ke</label> <button type=\"button\" id=\"swap-route\" class=\"text-sm font-bold text-blue-600\">Tukar</button></div><button type=\"button\" id=\"to-trigger\" class=\"station-trigger mt-1 w-full py-2 text-left text-lg font-semibold\" data-target=\"to\" aria-labelledby=\"to-label\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-controls=\"to-options\">Pilih stasiun</button> <input id=\"to\" name=\"to\" type=\"hidden\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -264,7 +264,7 @@ func SearchForm(stations []models.Station, fromID, toID int64, searchTime string
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "><label for=\"search-time\" class=\"time-input-label mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200\">Jam keberangkatan</label><div class=\"time-input-shell\"><span class=\"time-input-icon\" aria-hidden=\"true\"></span> <input id=\"search-time\" name=\"time\" type=\"time\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "><label for=\"search-time\" class=\"time-input-label mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200\">Jam keberangkatan</label><div class=\"time-input-shell\"><span class=\"time-input-icon\" aria-hidden=\"true\"></span> <input id=\"search-time\" name=\"time\" type=\"time\" aria-describedby=\"search-time-help\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -287,7 +287,7 @@ func SearchForm(stations []models.Station, fromID, toID int64, searchTime string
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, " class=\"time-input w-full px-3 py-3 text-base font-bold outline-none dark:bg-slate-800\"></div><p class=\"mt-1 text-xs text-slate-500\">Jam yang sudah lewat akan dicari untuk besok.</p></div></fieldset><button id=\"search-submit\" class=\"search-submit-button mt-6 w-full rounded-2xl bg-blue-600 py-3.5 font-bold text-white shadow-lg shadow-blue-600/25 active:scale-[.98]\" data-label=\"Cari kereta berikutnya\">Cari kereta berikutnya</button><p id=\"search-feedback\" class=\"mt-3 hidden text-center text-sm text-rose-600\" role=\"alert\"></p></form>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, " class=\"time-input w-full px-3 py-3 text-base font-bold outline-none dark:bg-slate-800\"></div><p id=\"search-time-help\" class=\"mt-1 text-xs text-slate-500\">Jam yang sudah lewat akan dicari untuk besok.</p></div></fieldset><button type=\"submit\" id=\"search-submit\" class=\"search-submit-button mt-6 w-full rounded-2xl bg-blue-600 py-3.5 font-bold text-white shadow-lg shadow-blue-600/25 active:scale-[.98]\" data-label=\"Cari kereta berikutnya\">Cari kereta berikutnya</button><p id=\"search-feedback\" class=\"mt-3 hidden text-center text-sm text-rose-600\" role=\"alert\" aria-live=\"assertive\"></p></form>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

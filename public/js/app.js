@@ -328,9 +328,20 @@ function initStations() {
     };
     input.addEventListener("input", filterOptions);
     input.addEventListener("keydown", (event) => {
+      const visibleOptions = () => [
+        ...document.querySelectorAll(`#${target}-options [data-station-id]:not([hidden])`),
+      ];
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        document.querySelector(`#${target}-options [data-station-id]:not([hidden])`)?.focus();
+        visibleOptions()[0]?.focus();
+      }
+      if (event.key === "Home") {
+        event.preventDefault();
+        visibleOptions()[0]?.focus();
+      }
+      if (event.key === "End") {
+        event.preventDefault();
+        visibleOptions().at(-1)?.focus();
       }
       if (event.key === "Escape") {
         document.querySelector(`#${target}-options`).hidden = true;
@@ -349,9 +360,12 @@ function initStations() {
       document.querySelector(`#${target}-trigger`).setAttribute("aria-expanded", "false");
       document.querySelector(`#${target}-trigger`).focus();
     }
-    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && options.length) {
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") && options.length) {
       event.preventDefault();
-      const next = event.key === "ArrowDown" ? Math.min(index + 1, options.length - 1) : Math.max(index - 1, 0);
+      let next = Math.max(index - 1, 0);
+      if (event.key === "Home") next = 0;
+      if (event.key === "End") next = options.length - 1;
+      if (event.key === "ArrowDown") next = Math.min(index + 1, options.length - 1);
       options[next < 0 ? 0 : next].focus();
     }
   }));
@@ -718,6 +732,9 @@ function setSearchLoading(form, loading) {
   button.disabled = loading;
   button.textContent = loading ? "Mencari jadwal…" : button.dataset.label;
   form.setAttribute("aria-busy", String(loading));
+  form.querySelectorAll("#schedule-results").forEach((results) => {
+    results.setAttribute("aria-busy", String(loading));
+  });
 }
 function setSearchFeedback(form, message) {
   const feedback = form.querySelector("#search-feedback");
