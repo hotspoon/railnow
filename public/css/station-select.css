@@ -48,7 +48,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Snow-white storybook palette: cloud-white paper, royal blue, apple red, and gold. */
+/* Winter palette: icy blue paper with a restrained golden accent. */
 .winter-storybook {
   width: 100%;
   min-width: 100%;
@@ -58,8 +58,8 @@ html {
   background:
     radial-gradient(circle at 10% 8%, rgba(255,255,255,.98) 0 4%, transparent 4.3%),
     radial-gradient(circle at 87% 14%, rgba(255,255,255,.75) 0 3%, transparent 3.3%),
-    linear-gradient(145deg, #dcecff 0%, #f9fcff 48%, #fff6d9 100%) !important;
-  color: #17213e;
+    linear-gradient(145deg, #e2efff 0%, #f8fbff 52%, #fffdf5 100%) !important;
+  color: #1b2b45;
   font-family: "Avenir Next Rounded", "Nunito", ui-rounded, system-ui, sans-serif;
 }
 .app-shell {
@@ -76,7 +76,7 @@ html {
   position: absolute;
   top: max(.3rem, env(safe-area-inset-top));
   right: 1.25rem;
-  color: #e5ae32;
+  color: #8da9d2;
   font-size: .8rem;
   letter-spacing: .25rem;
 	pointer-events: none;
@@ -105,28 +105,28 @@ html {
 .winter-storybook .bg-white,
 .winter-storybook .station-options {
   background: rgba(255,255,255,.92) !important;
-  border-color: #c8d9f2 !important;
-  box-shadow: 0 8px 22px rgba(49, 78, 142, .12);
+  border-color: #c7d8ee !important;
+  box-shadow: 0 8px 22px rgba(49, 78, 142, .1);
 }
 .winter-storybook .bg-blue-600 {
-  background: linear-gradient(135deg, #385fb4, #23448f) !important;
-  box-shadow: 0 10px 22px rgba(35, 68, 143, .25) !important;
+  background: linear-gradient(135deg, #3767b2, #294b8e) !important;
+  box-shadow: 0 10px 22px rgba(35, 68, 143, .2) !important;
 }
-.winter-storybook .text-blue-600 { color: #294b9b !important; }
-.winter-storybook .text-slate-900 { color: #17213e !important; }
-.winter-storybook .text-slate-500 { color: #60728f !important; }
-.winter-storybook .text-slate-400 { color: #8394ae !important; }
-.winter-storybook .border-slate-200 { border-color: #c8d9f2 !important; }
+.winter-storybook .text-blue-600 { color: #315b9f !important; }
+.winter-storybook .text-slate-900 { color: #1b2b45 !important; }
+.winter-storybook .text-slate-500 { color: #627795 !important; }
+.winter-storybook .text-slate-400 { color: #8296b2 !important; }
+.winter-storybook .border-slate-200 { border-color: #c7d8ee !important; }
 .winter-storybook .save-route {
   min-height: 2.75rem;
-  border-color: #d8a72c;
-  background: #fffaf0;
-  color: #7e231f;
-  box-shadow: 0 3px 0 #e9c56f;
+  border-color: #d2b15b;
+  background: #fffdf5;
+  color: #765d20;
+  box-shadow: 0 3px 0 #e7d18e;
   touch-action: manipulation;
 }
-.winter-storybook .save-route:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9c56f; }
-.winter-storybook #search-submit { border: 2px solid #f5d36f; }
+.winter-storybook .save-route:active { transform: translateY(2px); box-shadow: 0 1px 0 #e7d18e; }
+.winter-storybook #search-submit { border: 2px solid #e8cf83; }
 .winter-storybook .bottom-nav {
   z-index: 50;
   padding-bottom: env(safe-area-inset-bottom);
@@ -303,33 +303,37 @@ html {
 }
 .theme-menu button:hover,
 .theme-menu button[aria-checked="true"] { background: #eaf1ff; color: #294b9b; }
-html[data-theme="dark"] { background: #020617; }
+/* Dark theme palette: deep ink surfaces, cool blue accents, and softened contrast. */
+html[data-theme="dark"] { background: #09111f; }
 html[data-theme="dark"] .winter-storybook {
-  background: radial-gradient(circle at 85% 8%, #263867 0, transparent 22%), linear-gradient(150deg, #0f172a, #020617 72%) !important;
-  color: #e2e8f0;
+  background: radial-gradient(circle at 85% 8%, rgba(43,78,132,.48) 0, transparent 24%), linear-gradient(150deg, #101c2e, #09111f 72%) !important;
+  color: #e8eef7;
 }
 html[data-theme="dark"] .winter-storybook .bg-white,
-html[data-theme="dark"] .winter-storybook .station-options { background: rgba(15,23,42,.94) !important; border-color: #334155 !important; box-shadow: 0 8px 22px rgba(0,0,0,.3); }
-html[data-theme="dark"] .winter-storybook .bg-blue-600 { background: linear-gradient(135deg, #2563eb, #1d4ed8) !important; box-shadow: 0 10px 22px rgba(37,99,235,.25) !important; }
-html[data-theme="dark"] .winter-storybook .text-slate-900 { color: #f8fafc !important; }
-html[data-theme="dark"] .winter-storybook .text-slate-500 { color: #cbd5e1 !important; }
-html[data-theme="dark"] .winter-storybook .text-slate-400 { color: #94a3b8 !important; }
-html[data-theme="dark"] .winter-storybook .text-blue-600 { color: #93c5fd !important; }
-html[data-theme="dark"] .winter-storybook .border-slate-200 { border-color: #334155 !important; }
+html[data-theme="dark"] .winter-storybook .station-options,
+html[data-theme="dark"] .winter-storybook [class~="dark:bg-slate-900"] { background: #111f33 !important; border-color: #2b405c !important; box-shadow: 0 8px 22px rgba(0,0,0,.28); }
+html[data-theme="dark"] .winter-storybook .bg-blue-600 { background: linear-gradient(135deg, #3977d8, #2858ad) !important; box-shadow: 0 10px 22px rgba(39,91,177,.28) !important; }
+html[data-theme="dark"] .winter-storybook .text-slate-900 { color: #f2f6fb !important; }
+html[data-theme="dark"] .winter-storybook .text-slate-500 { color: #aebed1 !important; }
+html[data-theme="dark"] .winter-storybook .text-slate-400 { color: #8195ad !important; }
+html[data-theme="dark"] .winter-storybook .text-blue-600 { color: #9fc4ff !important; }
+html[data-theme="dark"] .winter-storybook .border-slate-200 { border-color: #2b405c !important; }
 html[data-theme="dark"] .winter-storybook .station-trigger,
-html[data-theme="dark"] .winter-storybook .station-query { color: #f8fafc; }
-html[data-theme="dark"] .winter-storybook .station-query { border-color: #334155; background: #1e293b; }
-html[data-theme="dark"] .winter-storybook .save-route { border-color: #fbbf24; background: #1e293b; color: #fde68a; box-shadow: 0 3px 0 #854d0e; }
-html[data-theme="dark"] .winter-storybook .bottom-nav { border-color: #334155 !important; background: rgba(15,23,42,.96) !important; box-shadow: 0 -6px 20px rgba(0,0,0,.3); }
-html[data-theme="dark"] .theme-menu { border-color: #334155; background: #0f172a; }
-html[data-theme="dark"] .theme-menu button { color: #e2e8f0; }
+html[data-theme="dark"] .winter-storybook .station-query { color: #edf4ff; }
+html[data-theme="dark"] .winter-storybook .station-query { border-color: #365170; background: #162943; }
+html[data-theme="dark"] .winter-storybook .time-mode-button { border-color: #365170; background: #13243a; color: #aebed1; }
+html[data-theme="dark"] .winter-storybook .time-mode-button.is-active { border-color: #72a8ff; background: #1a3965; color: #d8e8ff; box-shadow: inset 0 0 0 1px #72a8ff; }
+html[data-theme="dark"] .winter-storybook .save-route { border-color: #6f9ed8; background: #162943; color: #cfe1ff; box-shadow: 0 3px 0 #274a7a; }
+html[data-theme="dark"] .winter-storybook .bottom-nav { border-color: #2b405c !important; background: rgba(13,27,46,.96) !important; box-shadow: 0 -6px 20px rgba(0,0,0,.28); }
+html[data-theme="dark"] .theme-menu { border-color: #2b405c; background: #111f33; }
+html[data-theme="dark"] .theme-menu button { color: #dce8f7; }
 html[data-theme="dark"] .theme-menu button:hover,
-html[data-theme="dark"] .theme-menu button[aria-checked="true"] { background: #1e3a8a; color: #dbeafe; }
+html[data-theme="dark"] .theme-menu button[aria-checked="true"] { background: #1a3965; color: #d8e8ff; }
 
 /* Snow White: royal blue, apple red, gold, and a small illustration on the hero. */
 html[data-theme="snowwhite"] { background: #eaf3ff; }
 html[data-theme="snowwhite"] .winter-storybook {
-  background: radial-gradient(circle at 88% 9%, rgba(255,255,255,.98) 0 5%, transparent 5.4%), linear-gradient(145deg, #d9e9ff 0%, #fffdf5 55%, #fff0c4 100%) !important;
+  background: radial-gradient(circle at 88% 9%, rgba(255,255,255,.98) 0 5%, transparent 5.4%), linear-gradient(145deg, #dceaff 0%, #fffefa 58%, #fff6dc 100%) !important;
   color: #182a4b;
 }
 html[data-theme="snowwhite"] .storybook-hero {
@@ -352,25 +356,25 @@ html[data-theme="snowwhite"] .hero-title { max-width: 13.5rem; }
 html[data-theme="snowwhite"] .hero-subtitle { max-width: 12rem; }
 html[data-theme="snowwhite"] .winter-storybook .bg-white,
 html[data-theme="snowwhite"] .winter-storybook .station-options {
-  background: linear-gradient(145deg, #fffef9 0%, #fff5c9 100%) !important;
-  border-color: #e6c25b !important;
-  box-shadow: 0 8px 22px rgba(120,83,18,.14);
+  background: linear-gradient(145deg, #fffefa 0%, #fff7df 100%) !important;
+  border-color: #ddc681 !important;
+  box-shadow: 0 8px 22px rgba(120,83,18,.1);
 }
 html[data-theme="snowwhite"] .winter-storybook .schedule-status,
 html[data-theme="snowwhite"] .winter-storybook .upcoming-more > summary,
 html[data-theme="snowwhite"] .winter-storybook #recent-routes a {
-  background: linear-gradient(145deg, #fffef9 0%, #fff5c9 100%) !important;
-  border-color: #e6c25b !important;
-  box-shadow: 0 6px 16px rgba(120,83,18,.1);
+  background: linear-gradient(145deg, #fffefa 0%, #fff7df 100%) !important;
+  border-color: #ddc681 !important;
+  box-shadow: 0 6px 16px rgba(120,83,18,.08);
 }
 html[data-theme="snowwhite"] .winter-storybook .storybook-select-card {
-  background: linear-gradient(145deg, #fffdf6 0%, #fff8d8 100%) !important;
-  border-color: #e6c25b !important;
-  box-shadow: 0 14px 30px rgba(120,83,18,.16) !important;
+  background: linear-gradient(145deg, #fffefa 0%, #fff5d6 100%) !important;
+  border-color: #ddc681 !important;
+  box-shadow: 0 14px 30px rgba(120,83,18,.12) !important;
 }
 html[data-theme="snowwhite"] .winter-storybook .storybook-select-card .time-mode-button {
-  border-color: #e6c25b;
-  background: rgba(255,255,255,.62);
+  border-color: #ddc681;
+  background: rgba(255,255,255,.72);
   color: #526887;
 }
 html[data-theme="snowwhite"] .winter-storybook .bg-blue-600 { background: linear-gradient(135deg, #2d5fae, #173f87) !important; box-shadow: 0 10px 22px rgba(23,63,135,.28) !important; }
@@ -379,13 +383,13 @@ html[data-theme="snowwhite"] .winter-storybook .text-slate-900 { color: #182a4b 
 html[data-theme="snowwhite"] .winter-storybook .text-slate-500 { color: #526887 !important; }
 html[data-theme="snowwhite"] .winter-storybook .text-slate-400 { color: #7488a3 !important; }
 html[data-theme="snowwhite"] .winter-storybook .border-slate-200 { border-color: #b9d1f2 !important; }
-html[data-theme="snowwhite"] .winter-storybook .save-route { border-color: #d1a029; background: #fffdf4; color: #aa1f2b; box-shadow: 0 3px 0 #e6c25b; }
-html[data-theme="snowwhite"] .winter-storybook #search-submit { border-color: #e0b341; }
+html[data-theme="snowwhite"] .winter-storybook .save-route { border-color: #d1a957; background: #fffdf6; color: #a52b35; box-shadow: 0 3px 0 #e6d08a; }
+html[data-theme="snowwhite"] .winter-storybook #search-submit { border-color: #d8b866; }
 html[data-theme="snowwhite"] .winter-storybook .bottom-nav { border-color: #b9d1f2 !important; background: rgba(255,255,255,.96) !important; box-shadow: 0 -6px 20px rgba(29,75,143,.1); }
 html[data-theme="snowwhite"] .winter-storybook .station-trigger,
 html[data-theme="snowwhite"] .winter-storybook .station-query { color: #182a4b; }
 html[data-theme="snowwhite"] .winter-storybook .station-query { border-color: #c8daf1; background: #f7fbff; }
-html[data-theme="snowwhite"] .winter-storybook .time-mode-button.is-active { border-color: #b4232b; background: #fff0ef; color: #aa1f2b; box-shadow: inset 0 0 0 1px #b4232b; }
+html[data-theme="snowwhite"] .winter-storybook .time-mode-button.is-active { border-color: #b4232b; background: #fff1ef; color: #a52b35; box-shadow: inset 0 0 0 1px #b4232b; }
 html[data-theme="snowwhite"] .winter-storybook .upcoming-more > summary { border-color: #b9d1f2; color: #aa1f2b; }
 html[data-theme="snowwhite"] .theme-menu { border-color: #b9d1f2; background: rgba(255,253,244,.98); }
 html[data-theme="snowwhite"] .theme-menu button { color: #182a4b; }

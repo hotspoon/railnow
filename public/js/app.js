@@ -171,6 +171,18 @@ function initTheme() {
     toggle.focus();
   });
 }
+function initNavigation() {
+  const links = document.querySelectorAll(".bottom-nav .nav-link");
+  if (!links.length) return;
+  const currentPath = window.location.pathname;
+  links.forEach((link) => {
+    const linkPath = new URL(link.href, window.location.origin).pathname;
+    const active = linkPath === "/saved" ? currentPath === "/saved" : currentPath !== "/saved";
+    link.classList.toggle("text-blue-600", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+}
 function stationName(id) {
   const station = document.querySelector(`[data-station-id="${id}"]`);
   return station && station.dataset.stationName ? station.dataset.stationName : id;
@@ -766,6 +778,7 @@ safelyInitialize(initTimePicker);
 safelyInitialize(initSaved);
 safelyInitialize(renderRecentRoutes);
 safelyInitialize(initTheme);
+safelyInitialize(initNavigation);
 safelyInitialize(updateOffline);
 window.addEventListener("online", updateOffline);
 window.addEventListener("offline", updateOffline);
