@@ -160,6 +160,10 @@ func ValidateSearchTime(selected string) error {
 func (s *Service) Stops(ctx context.Context, id int64) ([]models.Stop, error) {
 	return s.repo.Stops(ctx, id)
 }
+
+func (s *Service) StopsBetween(ctx context.Context, id, from, to int64) ([]models.Stop, error) {
+	return s.repo.StopsBetween(ctx, id, from, to)
+}
 func (s *Service) ToggleFavorite(ctx context.Context, from, to int64) (bool, error) {
 	return s.repo.ToggleFavorite(ctx, from, to)
 }

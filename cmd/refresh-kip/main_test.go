@@ -40,6 +40,39 @@ func TestFilterStationsSelectsActiveJabodetabekGroups(t *testing.T) {
 	}
 }
 
+func TestNormalizeUsesCanonicalTimetableFormat(t *testing.T) {
+	stations := []kipStation{{ID: "A", Name: "STASIUN A", Active: "Y", Group: 0}, {ID: "B", Name: "STASIUN B", Active: "Y", Group: 0}}
+	records := map[string][]kipRecord{
+		"A": {{TrainID: "T1", Name: "COMMUTER LINE", RouteName: "stasiun a-stasiun b", StationID: "A", Arrival: "07:59:00", Departure: "08:00:00"}},
+		"B": {{TrainID: "T1", Name: "COMMUTER LINE", RouteName: "stasiun a-stasiun b", StationID: "B", Arrival: "08:29:00", Departure: "08:30:00"}},
+	}
+	trains := normalize(stations, records)
+	if len(trains) != 1 || trains[0].Route != "Stasiun A → Stasiun B" {
+		t.Fatalf("normalized route = %#v", trains)
+	}
+	if got := trains[0].Stops[0].Departure; got != "08:00" {
+		t.Fatalf("departure = %q, want 08:00", got)
+	}
+	if got := trains[0].Stops[1].Arrival; got != "08:29" {
+		t.Fatalf("arrival = %q, want 08:29", got)
+	}
+}
+
+func TestNormalizeKeepsCrossMidnightJourneyOrder(t *testing.T) {
+	stations := []kipStation{{ID: "CKR"}, {ID: "BUA"}}
+	records := map[string][]kipRecord{
+		"CKR": {{TrainID: "6093", Name: "COMMUTER LINE CIKARANG", RouteName: "CIKARANG-JAKARTAKOTA", StationID: "CKR", Departure: "23:20:00", Arrival: "23:20:00"}},
+		"BUA": {{TrainID: "6093", Name: "COMMUTER LINE CIKARANG", RouteName: "CIKARANG-JAKARTAKOTA", StationID: "BUA", Departure: "00:01:00", Arrival: "00:01:00"}},
+	}
+	trains := normalize(stations, records)
+	if len(trains) != 1 || len(trains[0].Stops) != 2 {
+		t.Fatalf("normalized trains = %#v", trains)
+	}
+	if trains[0].Stops[0].Station != "CKR" || trains[0].Stops[1].Station != "BUA" {
+		t.Fatalf("cross-midnight stop order = %#v", trains[0].Stops)
+	}
+}
+
 func TestUploadSnapshotResumesCompletedBatchesIdempotently(t *testing.T) {
 	ctx := context.Background()
 	local, err := sql.Open("sqlite", "file:local-staging-test?mode=memory&cache=shared")

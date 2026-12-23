@@ -171,6 +171,9 @@ func (h *Handler) Train(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	stops, e := h.service.Stops(r.Context(), id)
+	if from, to, err := ids(r); err == nil {
+		stops, e = h.service.StopsBetween(r.Context(), id, from, to)
+	}
 	if e != nil || len(stops) == 0 {
 		http.NotFound(w, r)
 		return

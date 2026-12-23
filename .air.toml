@@ -5,7 +5,7 @@ tmp_dir = "tmp"
   cmd = "templ generate && GOCACHE=$PWD/tmp/gocache go build -o ./tmp/railnow ./cmd/server"
   bin = "./tmp/railnow"
   include_ext = ["go", "templ"]
-  exclude_dir = [".cache", "assets", "data", "public", "tmp", "vendor"]
+  exclude_dir = [".cache", "assets", "data", "public", "tmp", "vendor", ".git", "node_modules", "tests"]
   exclude_regex = ["_templ.go$"]
   delay = 500
   stop_on_error = true

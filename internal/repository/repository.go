@@ -36,14 +36,12 @@ func (r *Repository) Station(ctx context.Context, id int64) (models.Station, err
 	return s, err
 }
 func (r *Repository) Destinations(ctx context.Context, from int64) ([]models.Station, error) {
-	// Keep the picker concise: it only shows stations served directly from the
-	// selected origin. Transfer planning happens after a route is submitted.
-	rows, err := r.db.QueryContext(ctx, `SELECT DISTINCT s.id, s.code, s.name, s.line
-		FROM schedules origin
-		JOIN schedules destination ON destination.train_id = origin.train_id AND destination.sequence > origin.sequence
-		JOIN stations s ON s.id = destination.station_id
-		WHERE origin.station_id = ?
-		ORDER BY s.name`, from)
+	// Show every station represented in the active timetable. The search result
+	// decides whether the selected route is direct or requires a transfer.
+	rows, err := r.db.QueryContext(ctx, `SELECT id, code, name, line
+		FROM stations
+		WHERE id != ? AND EXISTS (SELECT 1 FROM schedules WHERE schedules.station_id = stations.id)
+		ORDER BY name`, from)
 	if err != nil {
 		return nil, err
 	}
@@ -107,6 +105,34 @@ func (r *Repository) Stops(ctx context.Context, trainID int64) ([]models.Stop, e
 		}
 		s.Arrival = clockTime(s.Arrival)
 		s.Departure = clockTime(s.Departure)
+		s.Sequence = len(out) + 1
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
+func (r *Repository) StopsBetween(ctx context.Context, trainID, from, to int64) ([]models.Stop, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT s.name, sc.arrival, sc.departure, sc.sequence
+		FROM schedules sc
+		JOIN stations s ON s.id = sc.station_id
+		WHERE sc.train_id = ?
+		  AND sc.sequence >= (SELECT sequence FROM schedules WHERE train_id = ? AND station_id = ?)
+		  AND sc.sequence <= (SELECT sequence FROM schedules WHERE train_id = ? AND station_id = ?)
+		ORDER BY sc.sequence`, trainID, trainID, from, trainID, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []models.Stop
+	for rows.Next() {
+		var s models.Stop
+		if err := rows.Scan(&s.Name, &s.Arrival, &s.Departure, &s.Sequence); err != nil {
+			return nil, err
+		}
+		s.Arrival = clockTime(s.Arrival)
+		s.Departure = clockTime(s.Departure)
+		s.Sequence = len(out) + 1
 		out = append(out, s)
 	}
 	return out, rows.Err()

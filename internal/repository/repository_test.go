@@ -10,7 +10,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-func TestDestinationsOnlyIncludesDirectRoute(t *testing.T) {
+func TestDestinationsIncludesAllServedStationsExceptOrigin(t *testing.T) {
 	db, err := sql.Open("sqlite", "file:destinations-test?mode=memory&cache=shared")
 	if err != nil {
 		t.Fatal(err)
@@ -41,7 +41,7 @@ func TestDestinationsOnlyIncludesDirectRoute(t *testing.T) {
 	for _, station := range destinations {
 		got[station.Name] = true
 	}
-	for _, want := range []string{"Tanah Abang", "Bogor"} {
+	for _, want := range []string{"Tanah Abang", "Bogor", "Jurangmangu"} {
 		if !got[want] {
 			t.Errorf("destination %q was not selectable", want)
 		}
@@ -49,11 +49,8 @@ func TestDestinationsOnlyIncludesDirectRoute(t *testing.T) {
 	if got["Manggarai"] {
 		t.Error("origin station must not be selectable as its own destination")
 	}
-	if got["Jurangmangu"] {
-		t.Error("one-transfer station must not be shown in the direct destination picker")
-	}
 	if got["Tangerang"] {
-		t.Error("unreachable station must not be shown in the direct destination picker")
+		t.Error("station without timetable data must not be shown")
 	}
 }
 

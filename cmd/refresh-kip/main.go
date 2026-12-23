@@ -58,6 +58,8 @@ type train struct {
 	Stops  []stop
 }
 
+const canonicalSnapshotVersion = "v2"
+
 func main() {
 	out := flag.String("out", ".cache/kip", "raw KIP snapshot directory")
 	rawDirFlag := flag.String("raw-dir", "", "reuse a previously fetched raw snapshot directory")
@@ -122,7 +124,7 @@ func main() {
 		log.Fatal(err)
 	}
 	log.Printf("[5/6] Snapshot validation passed")
-	runID := filepath.Base(rawDir)
+	runID := filepath.Base(rawDir) + "-" + canonicalSnapshotVersion
 	localPath := filepath.Join(rawDir, "staging.sqlite")
 	localDB, err := database.OpenSQLite(localPath)
 	if err != nil {
@@ -172,7 +174,7 @@ func filterStations(stations []kipStation) []kipStation {
 		if strings.EqualFold(station.Active, "Y") && (station.Group == 0 || station.Group == 1) && code != "" && !seen[code] {
 			seen[code] = true
 			station.ID = code
-			station.Name = strings.TrimSpace(station.Name)
+			station.Name = displayName(station.Name)
 			out = append(out, station)
 		}
 	}
@@ -253,28 +255,114 @@ func getJSONWithRetry(ctx context.Context, client *http.Client, endpoint string,
 
 func normalize(stations []kipStation, records map[string][]kipRecord) []train {
 	byTrain := make(map[string]*train)
+	seenStops := make(map[string]bool)
 	for _, station := range stations {
 		for _, record := range records[station.ID] {
 			if !strings.HasPrefix(strings.ToUpper(record.Name), "COMMUTER LINE") || strings.Contains(strings.ToUpper(record.Name), "TIDAK ANGKUT PENUMPANG") || strings.TrimSpace(record.TrainID) == "" || strings.TrimSpace(record.Departure) == "" {
 				continue
 			}
-			item := byTrain[record.TrainID]
+			route := displayRoute(record.RouteName)
+			trainKey := strings.TrimSpace(record.TrainID) + "|" + route
+			item := byTrain[trainKey]
 			if item == nil {
-				item = &train{Number: record.TrainID, Route: record.RouteName}
-				byTrain[record.TrainID] = item
+				item = &train{Number: strings.TrimSpace(record.TrainID), Route: route}
+				byTrain[trainKey] = item
 			}
-			item.Stops = append(item.Stops, stop{Station: record.StationID, Arrival: record.Arrival, Departure: record.Departure})
+			stopKey := trainKey + "|" + record.StationID
+			if seenStops[stopKey] {
+				continue
+			}
+			seenStops[stopKey] = true
+			departure := clock(record.Departure)
+			arrival := clock(record.Arrival)
+			if arrival == "" {
+				arrival = departure
+			}
+			item.Stops = append(item.Stops, stop{Station: record.StationID, Arrival: arrival, Departure: departure})
 		}
 	}
 	result := make([]train, 0, len(byTrain))
 	for _, item := range byTrain {
-		sort.SliceStable(item.Stops, func(i, j int) bool { return item.Stops[i].Departure < item.Stops[j].Departure })
+		item.Stops = chronologicalStops(item.Stops)
 		if len(item.Stops) >= 2 {
 			result = append(result, *item)
 		}
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].Number < result[j].Number })
 	return result
+}
+
+func displayRoute(route string) string {
+	parts := strings.Split(route, "-")
+	for i := range parts {
+		parts[i] = displayName(parts[i])
+	}
+	return strings.Join(parts, " → ")
+}
+
+func displayName(value string) string {
+	words := strings.Fields(strings.ToLower(strings.TrimSpace(value)))
+	for i, word := range words {
+		if word == "ui" {
+			words[i] = "UI"
+		} else if word != "" {
+			words[i] = strings.ToUpper(word[:1]) + word[1:]
+		}
+	}
+	name := strings.Join(words, " ")
+	replacements := map[string]string{
+		"Bandarasoekarnohatta": "Bandara Soekarno-Hatta",
+		"Bni City":             "BNI City",
+		"Bojonggede":           "Bojong Gede",
+		"Gondang Dia":          "Gondangdia",
+		"Jakartakota":          "Jakarta Kota",
+		"Kampungbandan":        "Kampung Bandan",
+		"Parungpanjang":        "Parung Panjang",
+		"Rangkasbitung":        "Rangkas Bitung",
+		"Tanahabang":           "Tanah Abang",
+		"Tanahtinggi":          "Tanah Tinggi",
+		"Tanjungbarat":         "Tanjung Barat",
+		"Telagamurni":          "Telaga Murni",
+		"Tanjungpriuk":         "Tanjung Priok",
+		"Universits Pancasila": "Universitas Pancasila",
+	}
+	if replacement, ok := replacements[name]; ok {
+		return replacement
+	}
+	return name
+}
+
+func clock(value string) string {
+	value = strings.TrimSpace(value)
+	if len(value) >= 5 {
+		return value[:5]
+	}
+	return value
+}
+
+func chronologicalStops(stops []stop) []stop {
+	sort.SliceStable(stops, func(i, j int) bool { return stops[i].Departure < stops[j].Departure })
+	if len(stops) < 2 {
+		return stops
+	}
+	start, largestGap := 0, -1
+	for i := range stops {
+		current := clockMinutes(stops[i].Departure)
+		next := clockMinutes(stops[(i+1)%len(stops)].Departure)
+		if i == len(stops)-1 {
+			next += 24 * 60
+		}
+		if gap := next - current; gap > largestGap {
+			largestGap, start = gap, (i+1)%len(stops)
+		}
+	}
+	return append(append([]stop{}, stops[start:]...), stops[:start]...)
+}
+
+func clockMinutes(value string) int {
+	var hours, minutes int
+	_, _ = fmt.Sscanf(value, "%d:%d", &hours, &minutes)
+	return hours*60 + minutes
 }
 
 func validate(stations []kipStation, trains []train) error {
@@ -404,21 +492,16 @@ func uploadTable(ctx context.Context, remote, local *sql.DB, runID, table, query
 				return err
 			}
 			defer tx.Rollback()
-			for index, record := range batch {
-				var execErr error
-				switch table {
-				case "stations":
-					_, execErr = tx.ExecContext(ctx, `INSERT INTO kip_staging_stations(run_id,source_key,code,name,line) VALUES(?,?,?,?,?) ON CONFLICT(run_id,source_key) DO UPDATE SET code=excluded.code,name=excluded.name,line=excluded.line`, runID, record.Key, record.StationCode, record.Name, record.Line)
-				case "trains":
-					_, execErr = tx.ExecContext(ctx, `INSERT INTO kip_staging_trains(run_id,source_key,train_number,route_name) VALUES(?,?,?,?) ON CONFLICT(run_id,source_key) DO UPDATE SET train_number=excluded.train_number,route_name=excluded.route_name`, runID, record.Key, record.TrainKey, record.Route)
-				case "schedules":
-					_, execErr = tx.ExecContext(ctx, `INSERT INTO kip_staging_schedules(run_id,source_key,train_key,station_code,arrival,departure,sequence) VALUES(?,?,?,?,?,?,?) ON CONFLICT(run_id,source_key) DO UPDATE SET train_key=excluded.train_key,station_code=excluded.station_code,arrival=excluded.arrival,departure=excluded.departure,sequence=excluded.sequence`, runID, record.Key, record.TrainKey, record.StationCode, record.Arrival, record.Departure, record.Sequence)
+			for start := 0; start < len(batch); start += 100 {
+				end := start + 100
+				if end > len(batch) {
+					end = len(batch)
 				}
-				if execErr != nil {
-					return execErr
+				if err := insertStagingRows(ctx, tx, table, runID, batch[start:end]); err != nil {
+					return err
 				}
-				if (index+1)%100 == 0 && index+1 < len(batch) {
-					log.Printf("[write] %s batch %d progress (%d/%d records)", table, batchNumber+1, index+1, len(batch))
+				if end < len(batch) {
+					log.Printf("[write] %s batch %d progress (%d/%d records)", table, batchNumber+1, end, len(batch))
 				}
 			}
 			if _, err := tx.ExecContext(ctx, `INSERT INTO kip_refresh_checkpoints(run_id,table_name,batch_number,record_count,status) VALUES(?,?,?,?,?) ON CONFLICT(run_id,table_name,batch_number) DO UPDATE SET record_count=excluded.record_count,status='complete',completed_at=CURRENT_TIMESTAMP`, runID, table, batchNumber, len(batch), "complete"); err != nil {
@@ -475,6 +558,52 @@ func uploadTable(ctx context.Context, remote, local *sql.DB, runID, table, query
 		return err
 	}
 	return nil
+}
+
+func insertStagingRows(ctx context.Context, tx *sql.Tx, table, runID string, records []snapshotRecord) error {
+	if len(records) == 0 {
+		return nil
+	}
+	columns := ""
+	update := ""
+	width := 0
+	args := make([]any, 0)
+	values := make([]string, 0, len(records))
+	switch table {
+	case "stations":
+		columns = "run_id,source_key,code,name,line"
+		update = "code=excluded.code,name=excluded.name,line=excluded.line"
+		width = 5
+	case "trains":
+		columns = "run_id,source_key,train_number,route_name"
+		update = "train_number=excluded.train_number,route_name=excluded.route_name"
+		width = 4
+	case "schedules":
+		columns = "run_id,source_key,train_key,station_code,arrival,departure,sequence"
+		update = "train_key=excluded.train_key,station_code=excluded.station_code,arrival=excluded.arrival,departure=excluded.departure,sequence=excluded.sequence"
+		width = 7
+	default:
+		return fmt.Errorf("unknown staging table %q", table)
+	}
+	for _, record := range records {
+		placeholders := make([]string, width)
+		for i := range placeholders {
+			placeholders[i] = "?"
+		}
+		values = append(values, "("+strings.Join(placeholders, ",")+")")
+		args = append(args, runID, record.Key)
+		switch table {
+		case "stations":
+			args = append(args, record.StationCode, record.Name, record.Line)
+		case "trains":
+			args = append(args, record.TrainKey, record.Route)
+		case "schedules":
+			args = append(args, record.TrainKey, record.StationCode, record.Arrival, record.Departure, record.Sequence)
+		}
+	}
+	query := fmt.Sprintf("INSERT INTO kip_staging_%s(%s) VALUES %s ON CONFLICT(run_id,source_key) DO UPDATE SET %s", table, columns, strings.Join(values, ","), update)
+	_, err := tx.ExecContext(ctx, query, args...)
+	return err
 }
 
 func validateRemoteStaging(ctx context.Context, db *sql.DB, runID string) error {

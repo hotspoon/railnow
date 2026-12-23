@@ -26,6 +26,8 @@ const insertBatchSize = 100
 func main() {
 	endpoint := flag.String("endpoint", kci.DefaultEndpoint, "KCI public schedule API endpoint")
 	stationsEndpoint := flag.String("stations-endpoint", kci.DefaultStationsEndpoint, "KCI public station catalog endpoint")
+	cookie := flag.String("cookie", os.Getenv("KCI_COOKIE"), "optional KCI browser session cookie")
+	userAgent := flag.String("user-agent", os.Getenv("KCI_USER_AGENT"), "optional browser User-Agent used with KCI_COOKIE")
 	out := flag.String("out", ".cache/kci", "directory for the raw API snapshot")
 	delay := flag.Duration("delay", 500*time.Millisecond, "delay between station requests")
 	flag.Parse()
@@ -54,6 +56,8 @@ func main() {
 	client := kci.Client{
 		Endpoint:         *endpoint,
 		StationsEndpoint: *stationsEndpoint,
+		Cookie:           *cookie,
+		UserAgent:        *userAgent,
 		Delay:            *delay,
 		Retries:          3,
 		Progress: func(current, total int, station kci.Station) {

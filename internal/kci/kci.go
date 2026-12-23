@@ -16,8 +16,10 @@ import (
 )
 
 const (
-	DefaultEndpoint         = "https://kci.id/api/krl/schedules"
-	DefaultStationsEndpoint = "https://kci.id/api/krl/stations"
+	DefaultEndpoint         = "https://www.kci.id/api/krl/schedules"
+	DefaultStationsEndpoint = "https://www.kci.id/api/krl/stations"
+	DefaultFallbackStations = "https://kip.kci.id/stasiun-get"
+	DefaultUserAgent        = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
 )
 
 // ErrUnsupportedStation is returned when a catalog code is not served by KCI.
@@ -66,6 +68,9 @@ type Snapshot struct {
 type Client struct {
 	Endpoint         string
 	StationsEndpoint string
+	FallbackStations string
+	Cookie           string
+	UserAgent        string
 	HTTP             *http.Client
 	Delay            time.Duration
 	Retries          int
@@ -86,16 +91,24 @@ func (c Client) FetchStations(ctx context.Context) ([]Station, error) {
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Accept-Language", "en-US,en;q=0.9,id;q=0.8")
+	req.Header.Set("Cache-Control", "no-cache")
+	req.Header.Set("Pragma", "no-cache")
 	req.Header.Set("X-Requested-With", "XMLHttpRequest")
-	req.Header.Set("Referer", "https://kci.id/perjalanan-krl/jadwal-kereta")
+	req.Header.Set("Referer", "https://www.kci.id/perjalanan-krl/jadwal-kereta?staValue=&fromTime=-&toTime=-")
+	req.Header.Set("User-Agent", c.userAgent())
+	if c.Cookie != "" {
+		req.Header.Set("Cookie", c.Cookie)
+	}
 	resp, err := c.httpClient().Do(req)
 	if err != nil {
-		return nil, err
+		return c.fetchFallbackStations(ctx, err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		resp.Body.Close()
+		return c.fetchFallbackStations(ctx, fmt.Errorf("HTTP %s", resp.Status))
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("HTTP %s", resp.Status)
-	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 5<<20))
 	if err != nil {
 		return nil, err
@@ -118,6 +131,50 @@ func (c Client) FetchStations(ctx context.Context) ([]Station, error) {
 	if len(stations) == 0 {
 		return nil, fmt.Errorf("KCI returned no enabled stations")
 	}
+	return stations, nil
+}
+
+func (c Client) fetchFallbackStations(ctx context.Context, primaryErr error) ([]Station, error) {
+	endpoint := c.FallbackStations
+	if endpoint == "" {
+		endpoint = DefaultFallbackStations
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, fmt.Errorf("station catalog: %w, fallback setup: %v", primaryErr, err)
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", c.userAgent())
+	resp, err := c.httpClient().Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("station catalog: %w, fallback: %v", primaryErr, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("station catalog: %w, fallback HTTP %s", primaryErr, resp.Status)
+	}
+	var result struct {
+		Data []struct {
+			ID     string `json:"station_id"`
+			Name   string `json:"station_name"`
+			Active string `json:"fg_actv"`
+			Group  int    `json:"i_group"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 5<<20)).Decode(&result); err != nil {
+		return nil, fmt.Errorf("station catalog: %w, fallback decode: %v", primaryErr, err)
+	}
+	stations := make([]Station, 0, len(result.Data))
+	for _, item := range result.Data {
+		if !strings.EqualFold(item.Active, "Y") || (item.Group != 0 && item.Group != 1) || strings.TrimSpace(item.ID) == "" {
+			continue
+		}
+		stations = append(stations, Station{Code: strings.TrimSpace(item.ID), Name: displayName(item.Name), Line: "KAI Commuter"})
+	}
+	if len(stations) == 0 {
+		return nil, fmt.Errorf("station catalog: %w, fallback returned no stations", primaryErr)
+	}
+	sort.Slice(stations, func(i, j int) bool { return stations[i].Code < stations[j].Code })
 	return stations, nil
 }
 
@@ -209,8 +266,15 @@ func (c Client) fetchStation(ctx context.Context, stationCode string) ([]APIReco
 			return nil, err
 		}
 		req.Header.Set("Accept", "application/json")
+		req.Header.Set("Accept-Language", "en-US,en;q=0.9,id;q=0.8")
+		req.Header.Set("Cache-Control", "no-cache")
+		req.Header.Set("Pragma", "no-cache")
 		req.Header.Set("X-Requested-With", "XMLHttpRequest")
-		req.Header.Set("Referer", "https://kci.id/perjalanan-krl/jadwal-kereta")
+		req.Header.Set("Referer", "https://www.kci.id/perjalanan-krl/jadwal-kereta?staValue=&fromTime=-&toTime=-")
+		req.Header.Set("User-Agent", c.userAgent())
+		if c.Cookie != "" {
+			req.Header.Set("Cookie", c.Cookie)
+		}
 		resp, err := c.httpClient().Do(req)
 		if err != nil {
 			lastErr = err
@@ -248,6 +312,13 @@ func (c Client) httpClient() *http.Client {
 		return c.HTTP
 	}
 	return &http.Client{Timeout: 30 * time.Second}
+}
+
+func (c Client) userAgent() string {
+	if c.UserAgent != "" {
+		return c.UserAgent
+	}
+	return DefaultUserAgent
 }
 
 type Stop struct {
