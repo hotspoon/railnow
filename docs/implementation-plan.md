@@ -21,6 +21,8 @@ Migration `00004_schedule_destination_lookup.sql` harus dijalankan ke Turso mela
 
 Follow-up caching: daftar stasiun disimpan selama 5 menit dan metadata snapshot selama 30 detik per instance service, sehingga warm request tidak mengulang read yang sama ke Turso.
 
+KIP pipeline: `cmd/refresh-kip` mengambil jadwal per stasiun dari `kip.kci.id`, mencatat progress persentase, menyimpan raw JSON untuk resume, memfilter layanan non-penumpang, dan melakukan replacement Turso secara atomik setelah validasi.
+
 ## Tahap 2 — UX dan aksesibilitas
 
 Status: selesai

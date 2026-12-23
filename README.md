@@ -44,6 +44,14 @@ To refresh Turso from KAI Commuter's public schedule API, ensure `TURSO_DATABASE
 task refresh:schedules
 ```
 
+KIP KAI Commuter provides a station-by-station public schedule endpoint. To use that pipeline instead, run a safe dry-run first:
+
+```sh
+go run ./cmd/refresh-kip -dry-run
+```
+
+The pipeline logs station progress as a percentage, stores raw station JSON under `.cache/kip/`, resumes from cached station files, filters non-passenger services, validates the normalized snapshot, and only then replaces Turso in one transaction. Run without `-dry-run` after reviewing the validation output.
+
 The command first reads KAI Commuter's public station catalog, then fetches every enabled station sequentially (500 ms apart), and writes a raw diagnostic snapshot to the ignored `.cache/kci/` directory. It also checkpoints each successful station in a date-scoped progress file, so rerunning after a timeout resumes unfinished stations instead of downloading the completed ones again. It validates the complete result before replacing `trains` and `schedules` in one Turso transaction; `favorites` and `searches` are preserved. A failed request, parse, validation, or write leaves the active timetable unchanged.
 
 Some API routes terminate beyond the station-picker catalog. JadwalKRL records those published terminal destinations with deterministic `KCI_DEST_*` codes so the journey remains searchable; they are marked as destination-only stations.

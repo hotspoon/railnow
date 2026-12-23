@@ -78,6 +78,11 @@ tasks:
     cmds:
       - task: refresh:schedules
 
+  refresh:kip:
+    desc: Fetch KIP KAI Commuter station schedules and atomically refresh Turso
+    cmds:
+      - go run ./cmd/refresh-kip
+
   refresh:mirror:
     desc: Download the public reconstructed KRL route snapshot and refresh SQLite or Turso
     cmds:
