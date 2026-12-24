@@ -31,15 +31,14 @@ func render(w http.ResponseWriter, r *http.Request, c templ.Component) {
 func (h *Handler) Home(w http.ResponseWriter, r *http.Request) {
 	stations, e := h.service.Stations(r.Context())
 	if e != nil {
-		http.Error(w, "Could not load stations", 500)
+		render(w, r, pages.ErrorPage("Jadwal belum tersedia", "Daftar stasiun belum dapat dimuat. Coba lagi sebentar."))
 		return
 	}
 	fromID := stationIDByCode(stations, "BUA")
 	toID := stationIDByCode(stations, "CKR")
 	info, e := h.service.Home(r.Context())
 	if e != nil {
-		http.Error(w, "Could not load routes", 500)
-		return
+		info = models.ScheduleInfo{Status: models.ScheduleStatusUnknown}
 	}
 	render(w, r, pages.Home(stations, fromID, toID, info))
 }

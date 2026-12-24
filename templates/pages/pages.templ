@@ -12,6 +12,22 @@ templ Home(stations []models.Station, fromID, toID int64, info models.ScheduleIn
 	@layout.Page("Kereta berikutnya", homeContent(stations, fromID, toID, info, false, models.SearchPage{}))
 }
 
+templ ErrorPage(title, message string) {
+	@layout.Page(title, errorContent(title, message))
+}
+
+templ errorContent(title, message string) {
+	<section class="flex min-h-[70vh] items-center justify-center py-10">
+		<div class="w-full rounded-3xl bg-white p-7 text-center shadow-xl ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+			<div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-2xl dark:bg-amber-950">⚠</div>
+			<h1 class="mt-5 text-2xl font-black text-slate-900 dark:text-slate-50">{ title }</h1>
+			<p class="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400">{ message }</p>
+			<button type="button" data-retry-page class="mt-6 w-full rounded-2xl bg-blue-600 px-4 py-3 font-bold text-white shadow-lg shadow-blue-600/20">Coba lagi sekarang</button>
+			<p class="mt-3 text-xs text-slate-400">Mencoba lagi otomatis dalam <span data-retry-countdown>10</span> detik.</p>
+		</div>
+	</section>
+}
+
 templ SearchHome(stations []models.Station, fromID, toID int64, page models.SearchPage) {
 	@layout.Page("Jadwal", homeContent(stations, fromID, toID, page.ScheduleInfo, true, page))
 }

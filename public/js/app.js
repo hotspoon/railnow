@@ -817,6 +817,22 @@ function safelyInitialize(callback) {
     console.warn("JadwalKRL enhancement unavailable", error);
   }
 }
+function initRetryPage() {
+  const button = document.querySelector("[data-retry-page]");
+  const countdown = document.querySelector("[data-retry-countdown]");
+  if (!button || !countdown) return;
+  let remaining = 10;
+  const retry = () => window.location.reload();
+  button.addEventListener("click", retry);
+  const timer = window.setInterval(() => {
+    remaining -= 1;
+    countdown.textContent = String(Math.max(remaining, 0));
+    if (remaining <= 0) {
+      window.clearInterval(timer);
+      retry();
+    }
+  }, 1000);
+}
 safelyInitialize(tick);
 setInterval(() => safelyInitialize(tick), 1000);
 safelyInitialize(initStations);
@@ -826,6 +842,7 @@ safelyInitialize(renderRecentRoutes);
 safelyInitialize(initTheme);
 safelyInitialize(initNavigation);
 safelyInitialize(updateOffline);
+safelyInitialize(initRetryPage);
 window.addEventListener("online", updateOffline);
 window.addEventListener("offline", updateOffline);
 window.addEventListener("pageshow", resetSearchLoading);
