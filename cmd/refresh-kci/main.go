@@ -23,6 +23,8 @@ import (
 
 const insertBatchSize = 100
 
+const publicScheduleURL = "https://www.kci.id/"
+
 func main() {
 	endpoint := flag.String("endpoint", kci.DefaultEndpoint, "KCI public schedule API endpoint")
 	stationsEndpoint := flag.String("stations-endpoint", kci.DefaultStationsEndpoint, "KCI public station catalog endpoint")
@@ -100,7 +102,7 @@ func main() {
 	if err := writeSnapshot(*out, snapshot.FetchedAt, raw); err != nil {
 		log.Fatal(err)
 	}
-	if err := replaceTimetable(context.Background(), db, stations, trains, snapshot.FetchedAt, raw, *endpoint, *stationsEndpoint, snapshot.Unsupported); err != nil {
+	if err := replaceTimetable(context.Background(), db, stations, trains, snapshot.FetchedAt, raw, publicScheduleURL, *stationsEndpoint, snapshot.Unsupported); err != nil {
 		log.Fatal(err)
 	}
 	if err := os.Remove(progressPath); err != nil && !os.IsNotExist(err) {
@@ -198,6 +200,7 @@ func replaceTimetable(ctx context.Context, db *sql.DB, stations []kci.Station, t
 		"source":               "KAI Commuter API schedule snapshot",
 		"source_name":          "KAI Commuter public schedule API",
 		"source_url":           sourceURL,
+		"source_display_url":   publicScheduleURL,
 		"station_source_url":   stationsURL,
 		"snapshot_date":        fetchedAt.In(jakarta).Format("02 Jan 2006"),
 		"effective_date":       fetchedAt.In(jakarta).Format("02 Jan 2006"),

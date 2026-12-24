@@ -58,8 +58,8 @@ templ scheduleNotice(info models.ScheduleInfo, classes string) {
 				<p>Jadwal efektif: { info.EffectiveDate }.</p>
 			}
 			if info.SourceName != "" {
-				if info.SourceURL != "" {
-					<p>Sumber: <a class="font-semibold text-blue-600 underline" href={ templcore.SafeURL(info.SourceURL) } target="_blank" rel="noreferrer">{ info.SourceName }</a>.</p>
+				if info.SourceDisplayURL != "" {
+					<p>Sumber: <a class="font-semibold text-blue-600 underline" href={ templcore.SafeURL(info.SourceDisplayURL) } target="_blank" rel="noreferrer">{ info.SourceName }</a>.</p>
 				} else {
 					<p>Sumber: { info.SourceName }.</p>
 				}

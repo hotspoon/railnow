@@ -38,9 +38,9 @@ type Favorite struct {
 	Label, From, To  string
 }
 type ScheduleInfo struct {
-	SnapshotDate, DayType, EffectiveDate, SourceName, SourceURL, FetchedAt string
-	UpdatedLabel, Status                                                   string
-	Stale                                                                  bool
+	SnapshotDate, DayType, EffectiveDate, SourceName, SourceURL, SourceDisplayURL, FetchedAt string
+	UpdatedLabel, Status                                                                     string
+	Stale                                                                                    bool
 }
 type SearchPage struct {
 	From, To     Station

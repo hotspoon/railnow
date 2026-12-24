@@ -29,7 +29,7 @@ func TestReplaceTimetableIsAtomicAndPreservesLegacyData(t *testing.T) {
 	assertCount(t, db, "schedules", 2)
 	assertCount(t, db, "favorites", 1)
 	assertCount(t, db, "searches", 1)
-	assertCount(t, db, "schedule_metadata", 14)
+	assertCount(t, db, "schedule_metadata", 15)
 }
 
 func TestValidateRejectsIncompleteSnapshot(t *testing.T) {

@@ -9,15 +9,16 @@ const APIVersion = "v1"
 // separate from live train position data, which can have a different cadence
 // and source once real-time tracking is introduced.
 type ScheduleSnapshot struct {
-	SnapshotDate  string `json:"snapshot_date,omitempty"`
-	DayType       string `json:"day_type,omitempty"`
-	EffectiveDate string `json:"effective_date,omitempty"`
-	SourceName    string `json:"source_name,omitempty"`
-	SourceURL     string `json:"source_url,omitempty"`
-	FetchedAt     string `json:"fetched_at,omitempty"`
-	UpdatedLabel  string `json:"updated_label,omitempty"`
-	Status        string `json:"status"`
-	Stale         bool   `json:"stale"`
+	SnapshotDate     string `json:"snapshot_date,omitempty"`
+	DayType          string `json:"day_type,omitempty"`
+	EffectiveDate    string `json:"effective_date,omitempty"`
+	SourceName       string `json:"source_name,omitempty"`
+	SourceURL        string `json:"source_url,omitempty"`
+	SourceDisplayURL string `json:"source_display_url,omitempty"`
+	FetchedAt        string `json:"fetched_at,omitempty"`
+	UpdatedLabel     string `json:"updated_label,omitempty"`
+	Status           string `json:"status"`
+	Stale            bool   `json:"stale"`
 }
 
 // SavedRouteSchedulesResponse is the versioned API contract for saved routes.
@@ -57,15 +58,16 @@ type SearchResponse struct {
 
 func NewScheduleSnapshot(info models.ScheduleInfo) ScheduleSnapshot {
 	return ScheduleSnapshot{
-		SnapshotDate:  info.SnapshotDate,
-		DayType:       info.DayType,
-		EffectiveDate: info.EffectiveDate,
-		SourceName:    info.SourceName,
-		SourceURL:     info.SourceURL,
-		FetchedAt:     info.FetchedAt,
-		UpdatedLabel:  info.UpdatedLabel,
-		Status:        info.Status,
-		Stale:         info.Stale,
+		SnapshotDate:     info.SnapshotDate,
+		DayType:          info.DayType,
+		EffectiveDate:    info.EffectiveDate,
+		SourceName:       info.SourceName,
+		SourceURL:        info.SourceURL,
+		SourceDisplayURL: info.SourceDisplayURL,
+		FetchedAt:        info.FetchedAt,
+		UpdatedLabel:     info.UpdatedLabel,
+		Status:           info.Status,
+		Stale:            info.Stale,
 	}
 }
 

@@ -206,7 +206,7 @@ func (r *Repository) IsFavorite(ctx context.Context, from, to int64) (bool, erro
 }
 
 func (r *Repository) ScheduleInfo(ctx context.Context) (models.ScheduleInfo, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT key, value FROM schedule_metadata WHERE key IN ('snapshot_date', 'day_type', 'effective_date', 'source_name', 'source_url', 'fetched_at')`)
+	rows, err := r.db.QueryContext(ctx, `SELECT key, value FROM schedule_metadata WHERE key IN ('snapshot_date', 'day_type', 'effective_date', 'source_name', 'source_url', 'source_display_url', 'fetched_at')`)
 	if err != nil {
 		return models.ScheduleInfo{}, err
 	}
@@ -232,12 +232,21 @@ func (r *Repository) ScheduleInfo(ctx context.Context) (models.ScheduleInfo, err
 		if key == "source_url" {
 			info.SourceURL = value
 		}
+		if key == "source_display_url" {
+			info.SourceDisplayURL = value
+		}
 		if key == "fetched_at" {
 			info.FetchedAt = value
 		}
 	}
 	if err := rows.Err(); err != nil {
 		return info, err
+	}
+	if info.SourceDisplayURL == "" {
+		info.SourceDisplayURL = info.SourceURL
+		if info.SourceName == "KAI Commuter public schedule API" {
+			info.SourceDisplayURL = "https://www.kci.id/"
+		}
 	}
 	applyScheduleFreshness(&info, time.Now())
 	return info, nil
